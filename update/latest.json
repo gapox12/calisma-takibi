@@ -1,6 +1,6 @@
 {
-  "version": "2.3.0",
-  "bundle": "update/bundle-2.3.0.json",
-  "sha256": "1e2765083b881e83a2abed09886734db147d6331bf854541a69d21423871fee7",
-  "notes": "LoL: maç bulundu ekranı, şampiyona göre arka plan, oyunda sayaç molaya geçer"
+  "version": "2.3.1",
+  "bundle": "update/bundle-2.3.1.json",
+  "sha256": "4552d991503e161099acd35e62676d569e5811c6168e070a3f0fc85c5d856fbb",
+  "notes": "LoL: arka plan artık seçtiğin kostümün resmi (renk seçenekleri ve yeni kostümler dahil, istemciden alınır)"
 }

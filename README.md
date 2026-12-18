@@ -10,7 +10,7 @@
 - **Claude ile:** Claude hesabınla giriş yaparsın; 3B animasyonlar, arkadaşlarının süreleri ve telefondan erişim dahil.
 - **Claude olmadan:** hesap gerekmez; sayaç, dersler, kayıtlar, Pomodoro, sesler ve müzik çubuğu çalışır. Veriler yalnızca bu bilgisayarda `%APPDATA%\Calisma Takibi\yerel-veriler.json` dosyasında durur (günlük yedeği yanında). 3B animasyon ve arkadaş görünümü yoktur.
 
-**League of Legends:** LoL istemcisi açıksa program onu kendiliğinden bulur. Maç bulununca öne gelip "Maç bulundu" ekranını gösterir (kabul / ret düğmeleriyle; ✕ yanıt vermeden kapatır). Seçtiğin şampiyonun resmi (seçtiğin kostümle) arka plan olur. Oyun başlayınca çalışan sayaç molaya geçer, maç bitince "derse dön" bildirimi gelir.
+**League of Legends:** LoL istemcisi açıksa program onu kendiliğinden bulur. Maç bulununca öne gelip "Maç bulundu" ekranını gösterir (kabul / ret düğmeleriyle; ✕ yanıt vermeden kapatır). Seçtiğin kostümün resmi (renk seçeneği seçtiysen o kostümün resmi) LoL istemcisinden alınıp arka plan olur. Oyun başlayınca çalışan sayaç molaya geçer, maç bitince "derse dön" bildirimi gelir.
 
 Seçimi sonradan değiştirmek için üstteki müzik çubuğuna sağ tıkla. İki seçeneğin verileri ayrı tutulur. Sağ üstteki oklu düğme güncellemeleri denetler.
 

@@ -55,6 +55,38 @@ module.exports = function createLol({ net, log, onChange, dataDir }) {
     });
   }
 
+  function reqBin(p) {
+    return new Promise((ok, no) => {
+      if (!cred) return no(new Error('bağlı değil'));
+      const r = https.request({ host: '127.0.0.1', port: cred.port, path: p, method: 'GET', rejectUnauthorized: false, timeout: 5000,
+        headers: { Authorization: 'Basic ' + Buffer.from('riot:' + cred.pw).toString('base64') } }, res => {
+        const parts = []; let n = 0;
+        res.on('data', d => { n += d.length; if (n > 4e6) r.destroy(new Error('çok büyük')); else parts.push(d); });
+        res.on('end', () => res.statusCode >= 400 ? no(new Error('durum ' + res.statusCode)) : ok({ buf: Buffer.concat(parts), type: String(res.headers['content-type'] || 'image/jpeg').split(';')[0] }));
+      });
+      r.on('timeout', () => r.destroy(new Error('zaman aşımı')));
+      r.on('error', no);
+      r.end();
+    });
+  }
+  // Kostüm resmi doğrudan LoL istemcisinden: her kostüm, renk seçeneği (chroma) ve aşamalı kostüm dahil; internet gerekmez
+  async function clientSkin(cid, skinId) {
+    const j = await req('GET', '/lol-game-data/assets/v1/champions/' + cid + '.json');
+    const skins = j && Array.isArray(j.skins) ? j.skins : [];
+    let s = skins.find(x => x && x.id === skinId);
+    if (!s && skinId) for (const x of skins) {
+      if (Array.isArray(x.chromas) && x.chromas.some(c => c && c.id === skinId)) { s = x; break; }  // renk seçeneği: ana kostümün resmi
+      const t = x.questSkinInfo && Array.isArray(x.questSkinInfo.tiers) ? x.questSkinInfo.tiers.find(t => t && t.id === skinId) : null;
+      if (t) { s = { ...x, ...t, name: t.name || x.name }; break; }  // aşamalı kostüm: seçilen aşama
+    }
+    if (!s) s = skins.find(x => x && x.isBase) || skins[0];
+    const p = s && (s.uncenteredSplashPath || s.splashPath);
+    if (!p || !/^\/lol-game-data\/assets\/[\w\/.-]+$/.test(p)) return null;
+    const { buf, type } = await reqBin(p);
+    if (buf.length < 1000 || !/^image\/(jpeg|png|webp)$/.test(type)) return null;
+    return { img: 'data:' + type + ';base64,' + buf.toString('base64'), name: String(j.name || ''), skin: s.isBase ? '' : String(s.name || '') };
+  }
+
   async function champList() {
     if (champs && Date.now() - champsAt < 864e5) return champs;
     const cache = path.join(dataDir, 'lol-sampiyonlar.json');
@@ -93,12 +125,16 @@ module.exports = function createLol({ net, log, onChange, dataDir }) {
     if (key === champKey) return;
     champKey = key;
     if (!cid) { if (st.champ) { st.champ = null; st.img = null; emit(); } return; }
+    let fromClient = null;
+    try { fromClient = await clientSkin(cid, skinId); } catch (e) { log('lol: istemciden kostüm resmi alınamadı (' + e.message + '), internetten denenecek'); }
+    if (champKey !== key) return;
+    if (fromClient) { st.champ = { id: key, name: fromClient.skin || fromClient.name }; st.img = fromClient.img; emit(); return; }
     const list = await champList(), c = list && list[String(cid)];
     if (!c || champKey !== key) return;
     const skin = skinId && Math.floor(skinId / 1000) === cid ? skinId % 1000 : 0;
     const img = await splash(c.id, skin);
     if (champKey !== key) return;
-    st.champ = { id: c.id, name: c.name }; st.img = img; emit();
+    st.champ = { id: key, name: c.name }; st.img = img; emit();
   }
 
   let lastEmit = '';
