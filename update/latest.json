@@ -1,6 +1,6 @@
 {
-  "version": "2.1.1",
-  "bundle": "update/bundle-2.1.1.json",
-  "sha256": "146ed33fdcc2096190768120c6549a784763b65983d89ef4dcdded5e0140af99",
-  "notes": "Üst çubuğa güncellemeleri denetle düğmesi"
+  "version": "2.2.0",
+  "bundle": "update/bundle-2.2.0.json",
+  "sha256": "21ec5e7798cb2d94cbb3d23c362668d388cba93359d44835f9c093c0144740dd",
+  "notes": "İlk açılışta seçim: Claude ile ya da Claude olmadan (veriler bu bilgisayarda). Elle ekle süre alanı düzeltildi."
 }

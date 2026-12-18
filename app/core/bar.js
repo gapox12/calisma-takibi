@@ -107,6 +107,8 @@
   // güncelleme hazır olunca düğme görünür
   window.media.onUpdate(u => { const b = $('upd'); b.hidden = false; b.textContent = 'Güncelle · ' + u.version; if (u.notes) b.title = u.notes + ' (yeniden başlatınca kurulur)'; });
   $('upd').addEventListener('click', () => window.media.restart());
+  window.media.onMode(m => { $('cl').hidden = m !== 'claude'; });
+  addEventListener('contextmenu', e => { e.preventDefault(); window.media.menu(); });
   let chkT = 0;
   $('chk').addEventListener('click', async () => {
     const b = $('chk'), t = $('chkt'); if (b.classList.contains('busy')) return;

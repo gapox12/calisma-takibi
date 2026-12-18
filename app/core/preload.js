@@ -9,4 +9,6 @@ contextBridge.exposeInMainWorld('media', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   onUpdate: fn => ipcRenderer.on('update', (e, u) => fn(u)),
   onVer: fn => ipcRenderer.on('ver', (e, v) => fn(v)),
+  onMode: fn => ipcRenderer.on('mode', (e, m) => fn(m)),
+  menu: () => ipcRenderer.send('bar-menu'),
 });

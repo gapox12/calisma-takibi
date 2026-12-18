@@ -1,5 +1,6 @@
 // Çalışma takibi masaüstü programı: üstte medya çubuğu, altında ortak Çalışma takibi sayfası.
-const { app, BaseWindow, WebContentsView, ipcMain, shell, session, Menu, net } = require('electron');
+const { app, BaseWindow, WebContentsView, ipcMain, shell, session, Menu, net, protocol } = require('electron');
+const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -13,6 +14,59 @@ const BAR = 76;
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('enable-zero-copy');
+
+// ---- Kullanım şekli: "claude" (Claude'daki ortak sayfa) ya da "local" (Claude olmadan, veriler bu bilgisayarda) ----
+protocol.registerSchemesAsPrivileged([{ scheme: 'ct-app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+const LOCAL_URL = 'ct-app://app/local.html', CHOOSE_URL = 'ct-app://app/choose.html';
+const modeFile = () => path.join(app.getPath('userData'), 'kullanim.json');
+const dataFile = () => path.join(app.getPath('userData'), 'yerel-veriler.json');
+let mode = null;
+try { const m = JSON.parse(fs.readFileSync(modeFile(), 'utf8')).mode; if (m === 'claude' || m === 'local') mode = m; } catch (e) {}
+function saveMode(m) { mode = m; try { fs.writeFileSync(modeFile(), JSON.stringify({ mode: m, at: Date.now() })); } catch (e) { log('kullanım şekli yazılamadı: ' + e.message); } }
+const isApp = u => /^ct-app:\/\/app\//.test(u || '');
+const fromPage = e => page && e.sender === page.webContents && isApp(e.senderFrame && e.senderFrame.url);
+async function start() {
+  if (!page || page.webContents.isDestroyed()) return;
+  if (!mode) {
+    // daha önce Claude ile giriş yapmış biri (eski sürümden gelen) soru görmeden devam eder
+    let had = false;
+    try { had = (await session.fromPartition('persist:claude').cookies.get({ domain: 'claude.ai' })).length > 0; } catch (e) {}
+    if (had) saveMode('claude');
+  }
+  if (bar && !bar.webContents.isDestroyed()) bar.webContents.send('mode', mode || '');
+  page.webContents.loadURL(mode === 'claude' ? TRACKER : mode === 'local' ? LOCAL_URL : CHOOSE_URL);
+}
+ipcMain.on('set-mode', (e, m) => { if (!fromPage(e) || (m !== 'claude' && m !== 'local')) return; saveMode(m); start(); });
+ipcMain.on('local-load', e => {
+  if (!fromPage(e)) { e.returnValue = '{}'; return; }
+  try { e.returnValue = fs.readFileSync(dataFile(), 'utf8'); } catch (x) { e.returnValue = '{}'; }
+});
+let lastBackup = 0;
+ipcMain.on('local-save', (e, txt) => {
+  if (!fromPage(e) || typeof txt !== 'string' || txt.length > 30e6) return;
+  try { JSON.parse(txt); } catch (x) { return; }
+  try {
+    const f = dataFile(), tmp = f + '.tmp';
+    // günde bir kez önceki halini yedekle
+    if (Date.now() - lastBackup > 864e5 && fs.existsSync(f)) {
+      const bk = f.replace(/\.json$/, '-yedek.json');
+      let old = 0; try { old = fs.statSync(bk).mtimeMs; } catch (x) {}
+      if (Date.now() - old > 864e5) fs.copyFileSync(f, bk);
+      lastBackup = Date.now();
+    }
+    fs.writeFileSync(tmp, txt); fs.renameSync(tmp, f);
+  } catch (x) { log('yerel kayıt yazılamadı: ' + x.message); }
+});
+ipcMain.on('bar-menu', e => {
+  if (!bar || e.sender !== bar.webContents) return;
+  const pick = m => { if (m === mode) return; saveMode(m); start(); };
+  Menu.buildFromTemplate([
+    { label: 'Claude ile kullan', type: 'radio', checked: mode === 'claude', click: () => pick('claude') },
+    { label: 'Claude olmadan kullan', type: 'radio', checked: mode === 'local', click: () => pick('local') },
+    { type: 'separator' },
+    { label: 'Yerel verilerin klasörünü aç', click: () => shell.openPath(app.getPath('userData')) },
+  ]).popup({ window: win });
+});
 const INSIDE = /^https:\/\/([a-z0-9-]+\.)*(claude\.ai|anthropic\.com|google\.com|googleusercontent\.com|gstatic\.com|apple\.com|claudeusercontent\.com)(\/|$)/i;
 
 let win, bar, page, ps, psTries = 0, last = null;
@@ -102,11 +156,18 @@ ipcMain.on('theme', (e, p) => {
   theme = { p: ok ? p.slice(0, 3) : null, key: ok ? ((last && last.t) || '') + '|' + p.slice(0, 3).join(',') : '' };
   pushTheme();
 });
+function targets() {
+  const out = [];
+  for (const f of page.webContents.mainFrame.framesInSubtree) {
+    const u = f.url || '';
+    if ((/claudeusercontent\.com/.test(u) && !/_warmup/.test(u)) || u.startsWith(LOCAL_URL)) out.push(f);
+  }
+  return out;
+}
 function pushTheme() {
   if (!page || page.webContents.isDestroyed()) return;
   const img = theme.p && last && typeof last.img === 'string' && last.img.startsWith('data:image/') ? last.img : null;
-  for (const f of page.webContents.mainFrame.framesInSubtree) {
-    if (!/claudeusercontent\.com/.test(f.url || '') || /_warmup/.test(f.url || '')) continue;
+  for (const f of targets()) {
     f.executeJavaScript('window.__ctThemeKey||""').then(k => {
       if (k === theme.key) return;
       return f.executeJavaScript('typeof window.ctTheme==="function"&&window.ctTheme(' + JSON.stringify(theme.p) + ',' + JSON.stringify(img) + ',' + JSON.stringify(theme.key) + ')');
@@ -118,8 +179,7 @@ function pushTheme() {
 function sendPage(o) {
   if (!page || page.webContents.isDestroyed() || !o) return;
   const info = JSON.stringify({ t: o.t || '', a: o.a || '', app: o.app || '', st: o.st || '' });
-  for (const f of page.webContents.mainFrame.framesInSubtree) {
-    if (!/claudeusercontent\.com/.test(f.url || '') || /_warmup/.test(f.url || '')) continue;
+  for (const f of targets()) {
     f.executeJavaScript('typeof window.ctMedia==="function"&&window.ctMedia(' + info + ')').catch(() => {});
   }
 }
@@ -193,15 +253,22 @@ function run(){const f=frame();
   if(Math.abs(r.left)>.5)f.style.setProperty('left',(ol-r.left)+'px','important');
   if(f.style.width!==innerWidth+'px')f.style.setProperty('width',innerWidth+'px','important');if(f.style.height!==innerHeight+'px')f.style.setProperty('height',innerHeight+'px','important')}
 let q=0;new MutationObserver(()=>{if(!q){q=1;setTimeout(()=>{q=0;run()},250)}}).observe(document.body,{childList:true,subtree:true});setInterval(run,4000);run()})()`;
-function clean() { if (page && !page.webContents.isDestroyed()) page.webContents.executeJavaScript(CLEAN).catch(() => {}); }
+function clean() { if (mode === 'claude' && page && !page.webContents.isDestroyed() && !isApp(page.webContents.getURL())) page.webContents.executeJavaScript(CLEAN).catch(() => {}); }
 ipcMain.handle('toggle-clean', async () => {
   try { return await page.webContents.executeJavaScript('window.__ct?(window.__ct.on=!window.__ct.on,window.__ct.run(),window.__ct.on):true'); } catch (e) { return true; }
 });
-ipcMain.on('reload', () => { if (page) page.webContents.loadURL(TRACKER); });
+ipcMain.on('reload', () => start());
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   const ses = session.fromPartition('persist:claude');
+  // programın kendi sayfaları (seçim ekranı, "Claude olmadan" sürümü ve sesleri) bu klasörden verilir
+  ses.protocol.handle('ct-app', req => {
+    let n = '';
+    try { const u = new URL(req.url); if (u.host === 'app') n = decodeURIComponent(u.pathname.slice(1)); } catch (e) {}
+    if (!/^[A-Za-z0-9._-]+\.(html|mp3|png)$/.test(n) || !fs.existsSync(path.join(__dirname, n))) return new Response('', { status: 404 });
+    return net.fetch(pathToFileURL(path.join(__dirname, n)).toString());
+  });
   ses.setUserAgent(ses.getUserAgent().replace(/ Electron\/\S+/, '').replace(/ calisma-takibi\/\S+/, ''));
 
   win = new BaseWindow({
@@ -211,13 +278,13 @@ app.whenReady().then(() => {
   });
 
   bar = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true } });
-  page = new WebContentsView({ webPreferences: { partition: 'persist:claude', contextIsolation: true, sandbox: true } });
+  page = new WebContentsView({ webPreferences: { partition: 'persist:claude', preload: path.join(__dirname, 'page-preload.js'), contextIsolation: true, sandbox: true } });
   bar.setBackgroundColor('#000000');
   page.setBackgroundColor('#000000');
   win.contentView.addChildView(page);
   win.contentView.addChildView(bar);
   bar.webContents.loadFile(path.join(__dirname, 'bar.html'));
-  page.webContents.loadURL(TRACKER);
+  start();
 
   // Claude ve giriş sayfaları program içinde, diğer linkler (YouTube vb.) normal tarayıcıda açılır
   page.webContents.setWindowOpenHandler(({ url }) => {
@@ -237,7 +304,7 @@ app.whenReady().then(() => {
   startMedia();
   setTimeout(checkUpdate, 8000);
   setInterval(checkUpdate, 3 * 3600 * 1000);
-  bar.webContents.on('did-finish-load', () => { if (updateReady) bar.webContents.send('update', updateReady); bar.webContents.send('ver', VERSION); });
+  bar.webContents.on('did-finish-load', () => { if (updateReady) bar.webContents.send('update', updateReady); bar.webContents.send('ver', VERSION); bar.webContents.send('mode', mode || ''); });
 
   win.on('closed', () => { win = null; app.quit(); });
 });

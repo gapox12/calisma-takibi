@@ -6,6 +6,12 @@
 2. İnen **Kur.bat**'a çift tıkla. Windows "Bilgisayarınız korundu" derse **Ek bilgi** → **Yine de çalıştır**.
 3. Kurulum program motorunu (yaklaşık 110 MB) ve programı indirir, masaüstüne ve Başlat menüsüne **Calisma Takibi** kısayolunu koyar ve programı açar.
 
+İlk açılışta nasıl kullanacağını sorar:
+- **Claude ile:** Claude hesabınla giriş yaparsın; 3B animasyonlar, arkadaşlarının süreleri ve telefondan erişim dahil.
+- **Claude olmadan:** hesap gerekmez; sayaç, dersler, kayıtlar, Pomodoro, sesler ve müzik çubuğu çalışır. Veriler yalnızca bu bilgisayarda `%APPDATA%\Calisma Takibi\yerel-veriler.json` dosyasında durur (günlük yedeği yanında). 3B animasyon ve arkadaş görünümü yoktur.
+
+Seçimi sonradan değiştirmek için üstteki müzik çubuğuna sağ tıkla. İki seçeneğin verileri ayrı tutulur. Sağ üstteki oklu düğme güncellemeleri denetler.
+
 Program `%LOCALAPPDATA%\Calisma Takibi` klasörüne kurulur. Yeni sürümler program içinden kendiliğinden gelir: üstte **Güncelle** düğmesi çıkınca basman yeterli. Kur.bat'ı yeniden çalıştırmak da programı en son sürüme kurar; Claude girişin kayıtlı kalır.
 
 ## Nasıl çalışır
@@ -15,6 +21,7 @@ Program `%LOCALAPPDATA%\Calisma Takibi` klasörüne kurulur. Yeni sürümler pro
 - `app/core/`: programın kendisi (pencere, medya çubuğu, Windows medya betiği).
 - `update/latest.json`: güncel sürüm. Program açılışta ve 3 saatte bir buna bakar. Yeni sürüm varsa `update/bundle-<sürüm>.json` dosyasını indirir, SHA-256 ile doğrular ve "Güncelle" düğmesini gösterir.
 - `Kur.bat` / `kur.ps1`: kurulum. Electron motorunu GitHub'dan, programın dosyalarını bu depodan indirir.
+- `page/index.html`: Claude'daki Çalışma takibi sayfasının kopyası. `node tools/make-local.js` bundan "Claude olmadan" sürümünü (`app/core/local.html`) üretir.
 - `tools/make-bundle.js`: `app/core/version.json`'daki sürümle güncelleme paketini üretir.
 
-Güncelleme yayınlamak için: `app/core` dosyalarını değiştir, `version.json`'daki sürümü yükselt, `node tools/make-bundle.js "not"` çalıştır, commit ve push.
+Güncelleme yayınlamak için: `app/core` dosyalarını değiştir (sayfa değiştiyse `page/index.html`'i yenileyip `node tools/make-local.js` çalıştır), `version.json`'daki sürümü yükselt, `node tools/make-bundle.js "not"` çalıştır, commit ve push.
