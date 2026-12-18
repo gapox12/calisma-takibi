@@ -54,6 +54,23 @@
     im.src = src;
   }
 
+  // LoL: seçilen şampiyonun resmi şarkı kapağının yerine arka plan ve renk kaynağı olur
+  let lolImg = '';
+  function applyBg() {
+    const src = lolImg || lastImg;
+    $('bg').style.backgroundImage = src ? 'url("' + src + '")' : '';
+    document.body.classList.toggle('art', !!src);
+    if (src) palette(src); else setPal(DEF);
+  }
+  const PH = { ChampSelect: 'Şampiyon seçiminde', GameStart: 'Oyun başlıyor', InProgress: 'Oyunda', Reconnect: 'Oyunda', WaitingForStats: 'Maç bitti', PreEndOfGame: 'Maç bitti', EndOfGame: 'Maç bitti' };
+  window.media.onLol(s => {
+    const img = s && typeof s.img === 'string' && s.img.startsWith('data:image/') ? s.img : '';
+    if (img !== lolImg) { lolImg = img; applyBg(); }
+    const p = $('lolp');
+    if (s && s.champ && PH[s.phase]) { p.hidden = false; p.innerHTML = ''; const b = document.createElement('b'); b.textContent = s.champ.name; p.append(b, ' · ' + PH[s.phase]); }
+    else p.hidden = true;
+  });
+
   window.media.onNow(o => {
     if (!o || o.ok === false) {
       $('t').textContent = o && o.dead ? 'Medya kontrolü başlatılamadı' : 'Medya bilgisi alınamıyor';
@@ -69,8 +86,9 @@
     if (img !== lastImg) {
       lastImg = img;
       const art = $('art');
-      if (img) { art.style.backgroundImage = 'url("' + img + '")'; art.innerHTML = ''; $('bg').style.backgroundImage = 'url("' + img + '")'; document.body.classList.add('art'); palette(img); }
-      else { art.style.backgroundImage = ''; art.innerHTML = NOTE; $('bg').style.backgroundImage = ''; document.body.classList.remove('art'); setPal(DEF); }
+      if (img) { art.style.backgroundImage = 'url("' + img + '")'; art.innerHTML = ''; }
+      else { art.style.backgroundImage = ''; art.innerHTML = NOTE; }
+      if (!lolImg) applyBg();
     }
     $('art').title = o && o.t ? (lastImg ? 'Kapak: ' + (o.cw || o.why || 'tamam') : 'Kapak yok · ' + [o.why, o.cw].filter(Boolean).join(' · ')) : '';
     const playing = o && o.st === 'Playing';

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Maç bulundu</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{background:transparent}
+body{height:100vh;display:grid;place-items:center;color:#fff;font:15px/1.4 "Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(120% 90% at 50% 40%,#0a1428e6,#010a13f5);overflow:hidden;user-select:none}
+.glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(40vmax 40vmax at 50% 42%,#c8aa6e33,transparent 70%);animation:p 1.6s ease-in-out infinite alternate}
+@keyframes p{from{opacity:.55}to{opacity:1}}
+main{position:relative;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;padding:24px}
+.ring{position:relative;width:200px;height:200px}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring .n{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;font-weight:700;font-variant-numeric:tabular-nums;color:#f0e6d2}
+h1{font-size:44px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#f0e6d2;text-shadow:0 0 30px #c8aa6e88}
+p.s{color:#a09b8c;font-size:16px;margin-top:-14px}
+.btns{display:flex;gap:14px}
+button{all:unset;cursor:pointer;box-sizing:border-box;min-width:180px;height:56px;padding:0 28px;border-radius:999px;display:grid;place-items:center;font-size:18px;font-weight:700;transition:transform .12s,filter .12s}
+button:hover{transform:translateY(-1px);filter:brightness(1.1)}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#ok{background:linear-gradient(180deg,#1ec8a5,#0a8f74);color:#fff;box-shadow:0 10px 30px #0ac8a544,inset 0 1px 0 #ffffff55}
+#no{background:#ffffff14;border:1px solid #ffffff33;color:#f0e6d2;min-width:140px}
+#x{position:fixed;top:16px;right:18px;min-width:0;width:40px;height:40px;padding:0;font-size:20px;background:#ffffff14;border:1px solid #ffffff26}
+.done h1{font-size:34px}
+.done .btns,.done .ring{display:none}
+</style></head><body>
+<div class="glow"></div>
+<button id="x" title="Kapat (yanıt vermeden)" aria-label="Kapat">✕</button>
+<main id="m">
+  <div class="ring" aria-hidden="true">
+    <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="#ffffff1a" stroke-width="8"/>
+      <circle id="arc" cx="100" cy="100" r="90" fill="none" stroke="#c8aa6e" stroke-width="8" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="0" style="transition:stroke-dashoffset .7s linear"/></svg>
+    <div class="n" id="n">12</div>
+  </div>
+  <h1 id="h">Maç bulundu</h1>
+  <p class="s" id="s">League of Legends</p>
+  <div class="btns"><button id="ok">Kabul et</button><button id="no">Reddet</button></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let busy = false;
+function show(st) {
+  const rc = st && st.rc;
+  if (!rc) return;
+  const m = $('m');
+  if (rc.resp === 'Accepted' || rc.resp === 'Declined') {
+    m.classList.add('done');
+    $('h').textContent = rc.resp === 'Accepted' ? 'Kabul edildi' : 'Reddedildi';
+    $('s').textContent = rc.resp === 'Accepted' ? 'Diğer oyuncular bekleniyor…' : '';
+    return;
+  }
+  m.classList.remove('done'); $('h').textContent = 'Maç bulundu'; $('s').textContent = 'League of Legends';
+  $('n').textContent = rc.left;
+  $('arc').style.strokeDashoffset = String(565.5 * (1 - Math.min(12, rc.left) / 12));
+}
+window.media.onLol(show);
+const send = ok => { if (busy) return; busy = true; window.media.lolAnswer(ok).finally(() => { busy = false; }); };
+$('ok').addEventListener('click', () => send(true));
+$('no').addEventListener('click', () => send(false));
+$('x').addEventListener('click', () => window.media.lolHide());
+addEventListener('keydown', e => { if (e.key === 'Escape') window.media.lolHide(); });
+</script>
+</body></html>

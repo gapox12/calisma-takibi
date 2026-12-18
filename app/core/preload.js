@@ -11,4 +11,7 @@ contextBridge.exposeInMainWorld('media', {
   onVer: fn => ipcRenderer.on('ver', (e, v) => fn(v)),
   onMode: fn => ipcRenderer.on('mode', (e, m) => fn(m)),
   menu: () => ipcRenderer.send('bar-menu'),
+  onLol: fn => ipcRenderer.on('lol', (e, s) => fn(s)),
+  lolAnswer: ok => ipcRenderer.invoke('lol-answer', !!ok),
+  lolHide: () => ipcRenderer.send('lol-hide'),
 });

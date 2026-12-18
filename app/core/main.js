@@ -1,5 +1,5 @@
 // Çalışma takibi masaüstü programı: üstte medya çubuğu, altında ortak Çalışma takibi sayfası.
-const { app, BaseWindow, WebContentsView, ipcMain, shell, session, Menu, net, protocol } = require('electron');
+const { app, BaseWindow, WebContentsView, ipcMain, shell, session, Menu, net, protocol, Notification } = require('electron');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
@@ -10,6 +10,8 @@ const REPO = process.env.CT_UPDATE_URL || 'https://raw.githubusercontent.com/gap
 
 const TRACKER = 'https://claude.ai/artifact/P1ypESeJPbeoFccmHtFyMP';
 const BAR = 76;
+const AUMID = 'gapox.CalismaTakibi';
+if (process.platform === 'win32') app.setAppUserModelId(AUMID);
 // Kaydırma ve animasyonlar ekran kartında çizilsin (bazı dizüstülerde kart kara listede kalıp yazılımla çiziliyordu)
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
@@ -69,7 +71,7 @@ ipcMain.on('bar-menu', e => {
 });
 const INSIDE = /^https:\/\/([a-z0-9-]+\.)*(claude\.ai|anthropic\.com|google\.com|googleusercontent\.com|gstatic\.com|apple\.com|claudeusercontent\.com)(\/|$)/i;
 
-let win, bar, page, ps, psTries = 0, last = null;
+let win, bar, page, lolv, lol, ps, psTries = 0, last = null, lolSt = {}, lolHidden = false, lolShown = false;
 const covers = new Map();
 const BROWSER = /chrome|msedge|edge|firefox|opera|brave|vivaldi/i;
 
@@ -153,7 +155,7 @@ ipcMain.on('restart', () => { app.relaunch(); app.isQuitting = true; app.exit(0)
 let theme = { p: null, key: '' };
 ipcMain.on('theme', (e, p) => {
   const ok = Array.isArray(p) && p.length >= 3 && p.slice(0, 3).every(x => /^rgb\(\d{1,3},\d{1,3},\d{1,3}\)$/.test(String(x)));
-  theme = { p: ok ? p.slice(0, 3) : null, key: ok ? ((last && last.t) || '') + '|' + p.slice(0, 3).join(',') : '' };
+  theme = { p: ok ? p.slice(0, 3) : null, key: ok ? (lolSt.img && lolSt.champ ? 'lol:' + lolSt.champ.id : ((last && last.t) || '')) + '|' + p.slice(0, 3).join(',') : '' };
   pushTheme();
 });
 function targets() {
@@ -166,7 +168,8 @@ function targets() {
 }
 function pushTheme() {
   if (!page || page.webContents.isDestroyed()) return;
-  const img = theme.p && last && typeof last.img === 'string' && last.img.startsWith('data:image/') ? last.img : null;
+  const src = lolSt.img || (last && last.img);
+  const img = theme.p && typeof src === 'string' && src.startsWith('data:image/') ? src : null;
   for (const f of targets()) {
     f.executeJavaScript('window.__ctThemeKey||""').then(k => {
       if (k === theme.key) return;
@@ -183,7 +186,39 @@ function sendPage(o) {
     f.executeJavaScript('typeof window.ctMedia==="function"&&window.ctMedia(' + info + ')').catch(() => {});
   }
 }
-setInterval(() => { sendPage(last); pushTheme(); }, 5000);
+// ---- League of Legends ----
+function sendLolPage() {
+  if (!page || page.webContents.isDestroyed()) return;
+  const info = JSON.stringify({ phase: lolSt.phase || '', champ: lolSt.champ ? lolSt.champ.name : '' });
+  for (const f of targets()) f.executeJavaScript('typeof window.ctLol==="function"&&window.ctLol(' + info + ')').then(r => {
+    if (r !== 'hatirlat') return;
+    // maç bitti ve sayaç molada: Windows bildirimi ve görev çubuğunda yanıp sönme
+    try { if (Notification.isSupported()) new Notification({ title: 'Maç bitti', body: 'Derse dönme zamanı. Sayaç molada bekliyor.', icon: path.join(__dirname, 'icon.png') }).on('click', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } }).show(); } catch (e) {}
+    if (win && !win.isFocused()) win.flashFrame(true);
+  }).catch(() => {});
+}
+function showLolv() {
+  if (!lolv || !win) return;
+  if (!lolShown) { lolShown = true; lolv.setVisible(true); layout(); }
+  if (win.isMinimized()) win.restore();
+  win.show(); win.setAlwaysOnTop(true); win.focus(); lolv.webContents.focus();
+  setTimeout(() => { if (win) win.setAlwaysOnTop(false); }, 1500);
+  win.flashFrame(true);
+}
+function hideLolv() { if (lolv && lolShown) { lolShown = false; lolv.setVisible(false); if (win) win.flashFrame(false); } }
+function onLol(s) {
+  const phaseChanged = s.phase !== lolSt.phase;
+  lolSt = s;
+  if (s.phase === 'ReadyCheck' && s.rc) { if (!lolHidden) showLolv(); }
+  else { lolHidden = false; hideLolv(); }
+  if (lolv && !lolv.webContents.isDestroyed()) lolv.webContents.send('lol', { phase: s.phase, rc: s.rc });
+  if (bar && !bar.webContents.isDestroyed()) bar.webContents.send('lol', { phase: s.phase, champ: s.champ, img: s.img });
+  if (phaseChanged) sendLolPage();
+}
+ipcMain.handle('lol-answer', async (e, ok) => (lol && lolv && e.sender === lolv.webContents) ? lol.answer(!!ok) : false);
+ipcMain.on('lol-hide', e => { if (lolv && e.sender === lolv.webContents) { lolHidden = true; hideLolv(); } });
+
+setInterval(() => { sendPage(last); pushTheme(); if (lolSt.phase) sendLolPage(); }, 5000);
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -200,8 +235,8 @@ function setIcons() {
       const lnk = path.join(dir, 'Calisma Takibi.lnk');
       if (!fs.existsSync(lnk)) continue;
       let cur = null; try { cur = shell.readShortcutLink(lnk); } catch (e) { continue; }
-      if (cur.icon === ico && same) continue;
-      shell.writeShortcutLink(lnk, 'update', { icon: ico, iconIndex: 0 });
+      if (cur.icon === ico && same && cur.appUserModelId === AUMID) continue;
+      shell.writeShortcutLink(lnk, 'update', { icon: ico, iconIndex: 0, appUserModelId: AUMID });
     }
   } catch (e) { log('simge: ' + e.message); }
 }
@@ -210,6 +245,7 @@ function layout() {
   if (!win) return;
   const [w, h] = win.getContentSize();
   bar.setBounds({ x: 0, y: 0, width: w, height: BAR });
+  if (lolv) lolv.setBounds({ x: 0, y: 0, width: w, height: h });
   page.setBounds({ x: 0, y: BAR, width: w, height: Math.max(0, h - BAR) });
 }
 
@@ -301,6 +337,12 @@ app.whenReady().then(() => {
   page.setBackgroundColor('#000000');
   win.contentView.addChildView(page);
   win.contentView.addChildView(bar);
+  lolv = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true } });
+  lolv.setBackgroundColor('#00000000');
+  lolv.setVisible(false);
+  win.contentView.addChildView(lolv);
+  lolv.webContents.loadFile(path.join(__dirname, 'lol.html'));
+  lol = require('./lol.js')({ net, log, onChange: onLol, dataDir: app.getPath('userData') });
   bar.webContents.loadFile(path.join(__dirname, 'bar.html'));
   start();
 

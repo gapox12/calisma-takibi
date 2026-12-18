@@ -1,6 +1,6 @@
 {
-  "version": "2.2.1",
-  "bundle": "update/bundle-2.2.1.json",
-  "sha256": "1c75f5f4a8cf770bd21c0225f01a0e9336109d07c3cc9db0c25e7811de0b01a6",
-  "notes": "Yeni logo: dişli"
+  "version": "2.3.0",
+  "bundle": "update/bundle-2.3.0.json",
+  "sha256": "1e2765083b881e83a2abed09886734db147d6331bf854541a69d21423871fee7",
+  "notes": "LoL: maç bulundu ekranı, şampiyona göre arka plan, oyunda sayaç molaya geçer"
 }

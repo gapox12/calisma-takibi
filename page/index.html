@@ -425,6 +425,8 @@ input,select{min-height:46px;border:1px solid var(--line);border-radius:14px;pad
 #lq b{position:absolute;inset:-15%;background:#000 center/cover no-repeat;filter:blur(72px) saturate(1.7);opacity:0;transition:opacity 1.4s ease;will-change:opacity;transform:translateZ(0)}
 #lq.img b{opacity:.55}
 #lq.img i{opacity:.3}
+#lq.img.sh b{inset:-3%;filter:blur(6px) saturate(1.15) brightness(.6);opacity:.85}
+#lq.img.sh i{opacity:.15}
 #tabs{grid-column:1/-1;position:sticky;top:max(10px,env(safe-area-inset-top,0px));z-index:6;display:flex;gap:4px;padding:5px;border-radius:999px;background:linear-gradient(180deg,#ffffff24,#ffffff0d);border:1px solid #ffffff29;box-shadow:inset 0 1px 0 #ffffff33,0 12px 30px #00000061;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8)}
 #tabs a{flex:1;min-width:0;min-height:42px;display:grid;place-items:center;border-radius:999px;color:#e4e4e7;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;transition:background .25s,color .25s}
 #tabs a:hover{background:#ffffff14}
@@ -1229,6 +1231,13 @@ function unlock(on){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&snd&&audio&&audio.state!=="running"){unlock(true);audio.resume().catch(()=>{})}});
 function beep(){const a=audio;if(!a||a.state!=="running")return;const t=a.currentTime;[0,.22].forEach((o,i)=>{const g=a.createGain(),os=a.createOscillator();os.type="sine";os.frequency.value=i?1046:784;g.gain.setValueAtTime(0,t+o);g.gain.linearRampToValueAtTime(.25,t+o+.02);g.gain.exponentialRampToValueAtTime(.001,t+o+.35);os.connect(g).connect(a.destination);os.start(t+o);os.stop(t+o+.4)})}
+// Masaüstü programı LoL istemcisini izler: oyun başlayınca sayaç molaya geçer, maç bitince derse dönme uyarısı
+let lolOn=false;
+window.ctLol=o=>{try{
+  const g=/^(GameStart|InProgress|Reconnect)$/.test(String(o&&o.phase||""));
+  if(g&&!lolOn){lolOn=true;if(T&&!T.pausedAt&&!busy){pauseResume();toast("LoL maçı başladı, sayaç molada")}return ""}
+  if(!g&&lolOn){lolOn=false;if(T&&T.pausedAt){alertMsg("Maç bitti, derse dön.");return "hatirlat"}}
+  return ""}catch(e){return ""}};
 function alertMsg(msg){toast(msg);beep();if(D&&notifOn)D.notification.show({body:msg}).catch(()=>{})}
 const workStart=t=>{let s=t.start;(t.breaks||[]).forEach(b=>{if(+b.e>s)s=+b.e});return s};
 function featTick(now){
@@ -1243,7 +1252,7 @@ function featTick(now){
   }else{
     const lim=(POMO.on?POMO.b:MAXB)*60000,bl=now-T.pausedAt;
     if(POMO.on){const tx=lab(T.course)+" · mola, "+Math.max(0,Math.ceil((lim-bl)/60000))+" dk kaldı";if($("#cur").textContent!==tx)$("#cur").textContent=tx}
-    if(bl>=lim&&brkWarned!==T.pausedAt){brkWarned=T.pausedAt;alertMsg(POMO.on?"Mola bitti, çalışmaya dön.":"Molan "+MAXB+" dakikayı geçti.")}
+    if(bl>=lim&&brkWarned!==T.pausedAt&&!lolOn){brkWarned=T.pausedAt;alertMsg(POMO.on?"Mola bitti, çalışmaya dön.":"Molan "+MAXB+" dakikayı geçti.")}
   }
 }
 $("#pomo").addEventListener("click",()=>{ac();saveCfg({pomo:{...POMO,on:!POMO.on}},POMO.on?"Pomodoro kapatıldı":"Pomodoro açıldı: "+POMO.w+" dk çalışma, "+POMO.b+" dk mola")});
@@ -1349,6 +1358,7 @@ window.ctTheme=(p,img,key)=>{try{window.__ctThemeKey=typeof key==="string"?key:"
   liqMedia=ok?p.slice(0,3).map(String):null;if(liqMedia)liq(liqMedia);else liqCourse();
   const im=ok&&typeof img==="string"&&img.length<3e6&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)?img:"";
   if(im!==lqImg){lqImg=im;const lq=document.getElementById("lq");if(im)lq.querySelector("b").style.backgroundImage='url("'+im+'")';lq.classList.toggle("img",!!im)}
+  document.getElementById("lq").classList.toggle("sh",!!lqImg&&/^lol:/.test(window.__ctThemeKey));
 }catch(e){}};
 
 // Ortak sahne kütüphanesi: scenes/lib-<konu> = {topic, keys:[...], v:[tarif, tarif, ...]}; konu başına birkaç seçenek, her gün sırayla

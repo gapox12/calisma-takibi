@@ -36,7 +36,7 @@ Remove-Item (Join-Path $dest 'resources\default_app.asar') -ErrorAction Silently
 Write-Host '[3/4] Program dosyalari indiriliyor...'
 $app = Join-Path $dest 'resources\app'
 New-Item -ItemType Directory -Force (Join-Path $app 'core') | Out-Null
-$files = 'main.js', 'package.json', 'core/main.js', 'core/preload.js', 'core/bar.html', 'core/bar.js', 'core/media.ps1', 'core/icon.png', 'core/icon.ico', 'core/version.json', 'core/page-preload.js', 'core/choose.html', 'core/local.html', 'core/snd-rain.mp3', 'core/snd-fire.mp3', 'core/snd-cafe.mp3', 'core/snd-stream.mp3', 'core/snd-night.mp3'
+$files = 'main.js', 'package.json', 'core/main.js', 'core/preload.js', 'core/bar.html', 'core/bar.js', 'core/media.ps1', 'core/icon.png', 'core/icon.ico', 'core/version.json', 'core/page-preload.js', 'core/lol.js', 'core/lol.html', 'core/choose.html', 'core/local.html', 'core/snd-rain.mp3', 'core/snd-fire.mp3', 'core/snd-cafe.mp3', 'core/snd-stream.mp3', 'core/snd-night.mp3'
 foreach ($f in $files) {
   Get-File ($repo + 'app/' + $f + '?t=' + [DateTime]::Now.Ticks) (Join-Path $app ($f -replace '/', '\'))
 }
