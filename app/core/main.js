@@ -61,20 +61,21 @@ function sendBar(o) { if (bar && !bar.webContents.isDestroyed()) bar.webContents
 const cmpV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
 let updateReady = null;
 async function checkUpdate() {
-  if (updateReady) return;
+  if (updateReady) return 'ready';
   try {
     const root = (global.CT_CORE && global.CT_CORE.root) || path.join(app.getPath('userData'), 'core');
     const r = await net.fetch(REPO + 'update/latest.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return;
+    if (!r.ok) return 'error';
     const L = await r.json();
-    if (!L || typeof L.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(L.version) || cmpV(L.version, VERSION) <= 0) return;
+    if (!L || typeof L.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(L.version)) return 'error';
+    if (cmpV(L.version, VERSION) <= 0) return 'latest';
     let bad = {}; try { bad = JSON.parse(fs.readFileSync(path.join(root, 'bad.json'), 'utf8')); } catch (e) {}
-    if (bad[L.version]) return;
+    if (bad[L.version]) return 'latest';
     if (typeof L.bundle !== 'string' || !/^update\/[A-Za-z0-9._-]+\.json$/.test(L.bundle)) return;
     const b = await net.fetch(REPO + L.bundle + '?t=' + Date.now(), { cache: 'no-store' });
-    if (!b.ok) return;
+    if (!b.ok) return 'error';
     const txt = await b.text();
-    if (crypto.createHash('sha256').update(txt, 'utf8').digest('hex') !== L.sha256) { log('güncelleme: sha uyuşmadı, sonra denenecek'); return; }
+    if (crypto.createHash('sha256').update(txt, 'utf8').digest('hex') !== L.sha256) { log('güncelleme: sha uyuşmadı, sonra denenecek'); return 'error'; }
     const B = JSON.parse(txt);
     if (!B || B.version !== L.version || !B.files || !B.files['main.js']) return;
     const dest = path.join(root, 'v' + L.version), tmp = dest + '.tmp';
@@ -88,8 +89,10 @@ async function checkUpdate() {
     updateReady = { version: L.version, notes: typeof L.notes === 'string' ? L.notes.slice(0, 200) : '' };
     log('güncelleme hazır: ' + L.version);
     if (bar && !bar.webContents.isDestroyed()) bar.webContents.send('update', updateReady);
-  } catch (e) { log('güncelleme: ' + e.message); }
+    return 'ready';
+  } catch (e) { log('güncelleme: ' + e.message); return 'error'; }
 }
+ipcMain.handle('check-update', async () => ({ state: await checkUpdate(), current: VERSION, next: updateReady && updateReady.version }));
 ipcMain.on('restart', () => { app.relaunch(); app.isQuitting = true; app.exit(0); });
 
 // ---- Tema: kapaktan çıkan renkler ve kapak, Çalışma takibi sayfasının arka planına ----

@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('media', {
   toggleClean: () => ipcRenderer.invoke('toggle-clean'),
   theme: p => ipcRenderer.send('theme', p),
   restart: () => ipcRenderer.send('restart'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
   onUpdate: fn => ipcRenderer.on('update', (e, u) => fn(u)),
   onVer: fn => ipcRenderer.on('ver', (e, v) => fn(v)),
 });

@@ -1,6 +1,6 @@
 {
-  "version": "2.1.0",
-  "bundle": "update/bundle-2.1.0.json",
-  "sha256": "b82a6674ad3408ed9491474d98651df36e6113e05596292af976139f4710c5db",
-  "notes": "Daha akıcı kaydırma: ekran kartıyla çizim, hafifletilmiş sayfa düzenleyici ve medya çubuğu"
+  "version": "2.1.1",
+  "bundle": "update/bundle-2.1.1.json",
+  "sha256": "146ed33fdcc2096190768120c6549a784763b65983d89ef4dcdded5e0140af99",
+  "notes": "Üst çubuğa güncellemeleri denetle düğmesi"
 }

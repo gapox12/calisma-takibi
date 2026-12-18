@@ -107,6 +107,15 @@
   // güncelleme hazır olunca düğme görünür
   window.media.onUpdate(u => { const b = $('upd'); b.hidden = false; b.textContent = 'Güncelle · ' + u.version; if (u.notes) b.title = u.notes + ' (yeniden başlatınca kurulur)'; });
   $('upd').addEventListener('click', () => window.media.restart());
+  let chkT = 0;
+  $('chk').addEventListener('click', async () => {
+    const b = $('chk'), t = $('chkt'); if (b.classList.contains('busy')) return;
+    clearTimeout(chkT); b.classList.add('busy'); t.textContent = 'Denetleniyor…';
+    let r; try { r = await window.media.checkUpdate(); } catch (e) { r = { state: 'error' }; }
+    b.classList.remove('busy');
+    t.textContent = r.state === 'ready' ? 'Yeni sürüm hazır' : r.state === 'latest' ? 'Güncel · ' + r.current : 'Bağlanamadı';
+    chkT = setTimeout(() => { t.textContent = ''; }, 4000);
+  });
   window.media.onVer(v => { $('cl').title = "Claude'un üst kısmını göster / gizle · sürüm " + v; });
 
   // Claude'un üst kısmını göster / gizle
