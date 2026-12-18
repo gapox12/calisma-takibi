@@ -1,0 +1,9 @@
+{
+  "name": "calisma-takibi",
+  "productName": "Calisma Takibi",
+  "version": "2.0.0",
+  "description": "Çalışma takibi ve medya kontrolü",
+  "main": "main.js",
+  "author": "Çalışma takibi",
+  "license": "MIT"
+}

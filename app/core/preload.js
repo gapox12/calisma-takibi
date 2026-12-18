@@ -1,0 +1,11 @@
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('media', {
+  onNow: fn => ipcRenderer.on('now', (e, o) => fn(o)),
+  cmd: c => ipcRenderer.send('cmd', c),
+  reload: () => ipcRenderer.send('reload'),
+  toggleClean: () => ipcRenderer.invoke('toggle-clean'),
+  theme: p => ipcRenderer.send('theme', p),
+  restart: () => ipcRenderer.send('restart'),
+  onUpdate: fn => ipcRenderer.on('update', (e, u) => fn(u)),
+  onVer: fn => ipcRenderer.on('ver', (e, v) => fn(v)),
+});

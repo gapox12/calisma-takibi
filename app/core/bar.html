@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Medya</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:76px;background:#000;color:#fff;font:14px/1.3 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;user-select:none;overflow:hidden}
+/* sıvı arka plan: kapak görselinin bulanık hali ya da hareketli renk lekeleri */
+#bg{position:fixed;inset:-40px;background:#000 center/cover no-repeat;filter:blur(34px) saturate(1.7);opacity:.75;transition:background-image .6s}
+#blobs{position:fixed;inset:0;overflow:hidden}
+#blobs i{position:absolute;width:280px;height:280px;border-radius:50%;filter:blur(50px);opacity:.55;animation:drift 18s ease-in-out infinite alternate}
+#blobs i:nth-child(1){left:-60px;top:-140px;background:var(--c1,#ff5a36)}
+#blobs i:nth-child(2){left:38%;top:-160px;background:var(--c2,#7a56e0);animation-duration:23s}
+#blobs i:nth-child(3){right:-80px;top:-120px;background:var(--c3,#13a8a0);animation-duration:27s}
+@keyframes drift{to{transform:translate(70px,40px) scale(1.25)}}
+#blobs i{transition:background 1.2s}
+body.art #blobs{opacity:.6}
+#shade{position:fixed;inset:0;background:linear-gradient(180deg,#0000002e,#00000073)}
+#b{position:relative;display:flex;align-items:center;gap:14px;height:76px;padding:0 16px}
+.glass{background:linear-gradient(180deg,#ffffff2e,#ffffff0d),var(--tint,transparent);border:1px solid #ffffff38;box-shadow:inset 0 1px 0 #ffffff59,inset 0 -1px 0 #00000033,0 8px 24px #00000059;backdrop-filter:blur(18px) saturate(1.8)}
+#art{flex:none;width:50px;height:50px;border-radius:14px;background:#ffffff1a center/cover no-repeat;display:grid;place-items:center;overflow:hidden}
+#art svg{width:22px;height:22px;opacity:.7}
+#txt{flex:1;display:flex;flex-direction:column;overflow:hidden;text-shadow:0 1px 8px #0008}
+#t{font-weight:650;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#a{font-size:12.5px;color:#ffffffbf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{flex:none;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px}
+button{all:unset;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;transition:background .15s,transform .1s}
+button:hover{background:#ffffff26}
+button:active{transform:scale(.92)}
+button:focus-visible{outline:2px solid #fff}
+button svg{width:19px;height:19px;fill:currentColor}
+#pp{width:44px;height:44px;background:linear-gradient(180deg,#fff,#e9e9ef);color:#111;box-shadow:inset 0 -2px 0 #0000001f,0 4px 14px #0006}
+#pp:hover{background:#fff}
+#vol{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px}
+/* Spotify'daki gibi çekilebilen ses çubuğu */
+#vr{position:relative;width:130px;height:22px;cursor:pointer;touch-action:none;outline:none}
+#vr .tr{position:absolute;left:0;right:0;top:9px;height:5px;border-radius:9px;background:#ffffff38;box-shadow:inset 0 1px 2px #0005}
+#vr .fi{position:absolute;left:0;top:9px;height:5px;border-radius:9px;background:linear-gradient(90deg,#ffffffd9,#fff);width:50%}
+#vr .th{position:absolute;top:4px;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dcdce4);box-shadow:0 2px 6px #0007;left:50%;opacity:0;transition:opacity .15s}
+#vr:hover .fi,#vr.drag .fi,#vr:focus-visible .fi{background:linear-gradient(90deg,var(--c2,#ff8a6a),var(--c1,#ff5a36))}
+#vr:hover .th,#vr.drag .th,#vr:focus-visible .th{opacity:1}
+#vp{width:34px;text-align:right;font-size:12.5px;color:#ffffffcc;font-variant-numeric:tabular-nums}
+#cl{width:34px;height:34px}
+#upd{width:auto;height:34px;padding:0 14px;border-radius:999px;font-weight:600;font-size:13px;background:linear-gradient(180deg,var(--c1,#ff5a36),color-mix(in srgb,var(--c1,#ff5a36) 70%,#000));box-shadow:inset 0 1px 0 #ffffff55,0 4px 14px #0006}
+#upd[hidden]{display:none}
+#cl[aria-pressed=false]{opacity:.55}
+@media(max-width:640px){#vr{width:80px}#vp{display:none}}
+@media(max-width:470px){#vol,#cl{display:none}}
+</style></head><body>
+<div id="bg"></div><div id="blobs"><i></i><i></i><i></i></div><div id="shade"></div>
+<div id="b">
+  <div id="art" class="glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M9 18.5A2.5 2.5 0 1 1 7 16V5l12-2v12.5a2.5 2.5 0 1 1-2-2.45V7.2l-8 1.33z"/></svg></div>
+  <div id="txt"><span id="t">Şu an bir şey çalmıyor</span><span id="a">Spotify, YouTube ya da başka bir şey çalınca burada görünür</span></div>
+  <div class="pill glass">
+    <button id="prev" title="Önceki" aria-label="Önceki"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button id="pp" title="Oynat / duraklat" aria-label="Oynat"><svg viewBox="0 0 24 24"><path id="ppi" d="M8 5v14l11-7z"/></svg></button>
+    <button id="next" title="Sonraki" aria-label="Sonraki"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
+  <div id="vol" class="pill glass">
+    <button id="mute" title="Sessiz" aria-label="Sesi kapat"><svg viewBox="0 0 24 24"><path id="mi" d="M3 9h4l5-4v14l-5-4H3zM15.5 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2zM18.4 5.6a9 9 0 0 1 0 12.8L17 17a7 7 0 0 0 0-9.9z"/></svg></button>
+    <div id="vr" role="slider" tabindex="0" aria-label="Ses düzeyi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><div class="tr"></div><div class="fi"></div><div class="th"></div></div>
+    <span id="vp">50</span>
+  </div>
+  <button id="upd" class="glass" hidden title="Yeni sürüm indirildi, yeniden başlatınca kurulur">Güncelle</button>
+  <button id="cl" class="glass" title="Claude'un üst kısmını göster / gizle" aria-label="Claude'un üst kısmını gizle" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 5v9h16V9z"/></svg></button>
+</div>
+<script src="bar.js"></script>
+</body></html>

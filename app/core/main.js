@@ -1,0 +1,242 @@
+// Çalışma takibi masaüstü programı: üstte medya çubuğu, altında ortak Çalışma takibi sayfası.
+const { app, BaseWindow, WebContentsView, ipcMain, shell, session, Menu, net } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { spawn } = require('child_process');
+const crypto = require('crypto');
+const VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8')).version;
+const REPO = process.env.CT_UPDATE_URL || 'https://raw.githubusercontent.com/gapox12/calisma-takibi/main/';
+
+const TRACKER = 'https://claude.ai/artifact/P1ypESeJPbeoFccmHtFyMP';
+const BAR = 76;
+const INSIDE = /^https:\/\/([a-z0-9-]+\.)*(claude\.ai|anthropic\.com|google\.com|googleusercontent\.com|gstatic\.com|apple\.com|claudeusercontent\.com)(\/|$)/i;
+
+let win, bar, page, ps, psTries = 0, last = null;
+const covers = new Map();
+const BROWSER = /chrome|msedge|edge|firefox|opera|brave|vivaldi/i;
+
+// Kapak gelmezse şarkıyı internette arar: iTunes (TR, US), sonra Deezer. Yalnızca tarayıcı dışı müzik uygulamaları için.
+const logFile = () => path.join(app.getPath('userData'), 'medya-kayit.txt');
+function log(line) { try { fs.appendFileSync(logFile(), new Date().toISOString() + ' ' + line + '\n'); } catch (e) {} }
+async function getImg(u) {
+  const ir = await net.fetch(u);
+  if (!ir.ok) throw new Error('resim ' + ir.status);
+  const buf = Buffer.from(await ir.arrayBuffer());
+  if (buf.length < 100 || buf.length > 1500000) throw new Error('resim boyutu ' + buf.length);
+  return 'data:' + (ir.headers.get('content-type') || 'image/jpeg').split(';')[0] + ';base64,' + buf.toString('base64');
+}
+async function findCover(o) {
+  const key = (o.a || '') + '|' + o.t;
+  if (covers.has(key)) return covers.get(key);
+  covers.set(key, null);
+  const q = ((o.a || '') + ' ' + o.t).replace(/\s*[\(\[].*?[\)\]]\s*/g, ' ').trim().slice(0, 120);
+  const notes = [];
+  for (const c of ['TR', 'US']) {
+    try {
+      const r = await net.fetch('https://itunes.apple.com/search?media=music&entity=song&limit=1&country=' + c + '&term=' + encodeURIComponent(q));
+      const j = await r.json(), u = j && j.results && j.results[0] && j.results[0].artworkUrl100;
+      if (u && /^https:\/\//.test(u)) { const img = await getImg(u.replace(/100x100bb/, '300x300bb')); covers.set(key, img); o.cw = 'internet: iTunes ' + c; log('kapak bulundu iTunes ' + c + ': ' + q); return img; }
+      notes.push('iTunes ' + c + ': bulunamadı');
+    } catch (e) { notes.push('iTunes ' + c + ': ' + e.message); }
+  }
+  try {
+    const r = await net.fetch('https://api.deezer.com/search?limit=1&q=' + encodeURIComponent(q));
+    const j = await r.json(), d = j && j.data && j.data[0], u = d && d.album && (d.album.cover_medium || d.album.cover);
+    if (u && /^https:\/\//.test(u)) { const img = await getImg(u); covers.set(key, img); o.cw = 'internet: Deezer'; log('kapak bulundu Deezer: ' + q); return img; }
+    notes.push('Deezer: bulunamadı');
+  } catch (e) { notes.push('Deezer: ' + e.message); }
+  o.cw = 'internet: ' + notes.join(', ');
+  log('kapak yok "' + q + '" | ' + (o.why || '') + ' | ' + notes.join(', '));
+  if (notes.some(n => !/bulunamadı/.test(n))) setTimeout(() => covers.delete(key), 60000);  // ağ hatasıysa bir dakika sonra yeniden dene
+  return null;
+}
+
+function sendBar(o) { if (bar && !bar.webContents.isDestroyed()) bar.webContents.send('now', o); }
+
+// ---- Güncelleme: GitHub deposundaki update/latest.json'a bakar, yeni çekirdeği indirip bir sonraki açılışa hazırlar ----
+const cmpV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+let updateReady = null;
+async function checkUpdate() {
+  if (updateReady) return;
+  try {
+    const root = (global.CT_CORE && global.CT_CORE.root) || path.join(app.getPath('userData'), 'core');
+    const r = await net.fetch(REPO + 'update/latest.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const L = await r.json();
+    if (!L || typeof L.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(L.version) || cmpV(L.version, VERSION) <= 0) return;
+    let bad = {}; try { bad = JSON.parse(fs.readFileSync(path.join(root, 'bad.json'), 'utf8')); } catch (e) {}
+    if (bad[L.version]) return;
+    if (typeof L.bundle !== 'string' || !/^update\/[A-Za-z0-9._-]+\.json$/.test(L.bundle)) return;
+    const b = await net.fetch(REPO + L.bundle + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!b.ok) return;
+    const txt = await b.text();
+    if (crypto.createHash('sha256').update(txt, 'utf8').digest('hex') !== L.sha256) { log('güncelleme: sha uyuşmadı, sonra denenecek'); return; }
+    const B = JSON.parse(txt);
+    if (!B || B.version !== L.version || !B.files || !B.files['main.js']) return;
+    const dest = path.join(root, 'v' + L.version), tmp = dest + '.tmp';
+    fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
+    for (const [n, c] of Object.entries(B.files)) {
+      if (!/^[A-Za-z0-9._-]+$/.test(n) || typeof c !== 'string') throw new Error('geçersiz dosya adı');
+      fs.writeFileSync(path.join(tmp, n), Buffer.from(c, 'base64'));
+    }
+    fs.rmSync(dest, { recursive: true, force: true }); fs.renameSync(tmp, dest);
+    fs.writeFileSync(path.join(root, 'current.json'), JSON.stringify({ version: L.version, at: Date.now() }));
+    updateReady = { version: L.version, notes: typeof L.notes === 'string' ? L.notes.slice(0, 200) : '' };
+    log('güncelleme hazır: ' + L.version);
+    if (bar && !bar.webContents.isDestroyed()) bar.webContents.send('update', updateReady);
+  } catch (e) { log('güncelleme: ' + e.message); }
+}
+ipcMain.on('restart', () => { app.relaunch(); app.isQuitting = true; app.exit(0); });
+
+// ---- Tema: kapaktan çıkan renkler ve kapak, Çalışma takibi sayfasının arka planına ----
+let theme = { p: null, key: '' };
+ipcMain.on('theme', (e, p) => {
+  const ok = Array.isArray(p) && p.length >= 3 && p.slice(0, 3).every(x => /^rgb\(\d{1,3},\d{1,3},\d{1,3}\)$/.test(String(x)));
+  theme = { p: ok ? p.slice(0, 3) : null, key: ok ? ((last && last.t) || '') + '|' + p.slice(0, 3).join(',') : '' };
+  pushTheme();
+});
+function pushTheme() {
+  if (!page || page.webContents.isDestroyed()) return;
+  const img = theme.p && last && typeof last.img === 'string' && last.img.startsWith('data:image/') ? last.img : null;
+  for (const f of page.webContents.mainFrame.framesInSubtree) {
+    if (!/claudeusercontent\.com/.test(f.url || '') || /_warmup/.test(f.url || '')) continue;
+    f.executeJavaScript('window.__ctThemeKey||""').then(k => {
+      if (k === theme.key) return;
+      return f.executeJavaScript('typeof window.ctTheme==="function"&&window.ctTheme(' + JSON.stringify(theme.p) + ',' + JSON.stringify(img) + ',' + JSON.stringify(theme.key) + ')');
+    }).catch(() => {});
+  }
+}
+
+// Çalışma takibi sayfasına "şu an çalan"ı iletir; sayaç çalışıyorsa oturuma kaydedilir
+function sendPage(o) {
+  if (!page || page.webContents.isDestroyed() || !o) return;
+  const info = JSON.stringify({ t: o.t || '', a: o.a || '', app: o.app || '', st: o.st || '' });
+  for (const f of page.webContents.mainFrame.framesInSubtree) {
+    if (!/claudeusercontent\.com/.test(f.url || '') || /_warmup/.test(f.url || '')) continue;
+    f.executeJavaScript('typeof window.ctMedia==="function"&&window.ctMedia(' + info + ')').catch(() => {});
+  }
+}
+setInterval(() => { sendPage(last); pushTheme(); }, 5000);
+
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
+function layout() {
+  if (!win) return;
+  const [w, h] = win.getContentSize();
+  bar.setBounds({ x: 0, y: 0, width: w, height: BAR });
+  page.setBounds({ x: 0, y: BAR, width: w, height: Math.max(0, h - BAR) });
+}
+
+function startMedia() {
+  if (process.platform !== 'win32') return;
+  const file = path.join(app.getPath('userData'), 'media.ps1');
+  try { fs.writeFileSync(file, '\ufeff' + fs.readFileSync(path.join(__dirname, 'media.ps1'), 'utf8')); } catch (e) { return; }
+  ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', file], { windowsHide: true });
+  let buf = '';
+  ps.stdout.setEncoding('utf8');
+  ps.stdout.on('data', d => {
+    buf += d;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith('{')) continue;
+      let o; try { o = JSON.parse(line); } catch (e) { continue; }
+      const prevKey = last && (last.a + '|' + last.t), key = o.a + '|' + o.t;
+      last = o;
+      sendBar(o);
+      if (key !== prevKey) sendPage(o);
+      if (o.t && !o.img && !BROWSER.test(o.app || '')) findCover(o).then(img => { if (last !== o) return; if (img) o.img = img; sendBar(o); });
+      else if (o.t && !o.img) log('kapak yok (tarayıcı) "' + o.t + '" | ' + (o.why || ''));
+    }
+  });
+  ps.on('exit', () => {
+    ps = null;
+    if (!app.isQuitting && psTries++ < 5) setTimeout(startMedia, 3000);
+    else if (bar && !bar.webContents.isDestroyed()) bar.webContents.send('now', { ok: false, dead: true });
+  });
+  ps.on('error', e => log('powershell hata: ' + e.message));
+  ps.stderr.setEncoding('utf8');
+  ps.stderr.on('data', d => log('powershell: ' + String(d).slice(0, 400)));
+}
+
+ipcMain.on('cmd', (e, c) => {
+  if (!['play', 'next', 'prev', 'volup', 'voldown', 'mute'].includes(c) && !/^vol (\d|[1-9]\d|100)$/.test(c)) return;
+  if (ps && ps.stdin.writable) ps.stdin.write(c + '\n');
+});
+// Claude'un üst çubuğunu ve sohbet/paylaş kısmını gizler: yalnızca uygulamanın çerçevesi tam pencere kalır.
+const CLEAN = `(()=>{if(window.__ct){window.__ct.run();return}
+const D='[role=dialog],[role=alertdialog]';const st=document.createElement('style');
+st.textContent='iframe[data-ct-full]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;margin:0!important;z-index:1!important;transform:none!important}[data-ct-anc]{transform:none!important;filter:none!important;contain:none!important;will-change:auto!important;backdrop-filter:none!important;perspective:none!important;container-type:normal!important;content-visibility:visible!important;translate:none!important;scale:none!important;rotate:none!important}html,body{background:#000!important}';
+const ct=window.__ct={on:true,run};
+function frame(){let best=null,area=0;for(const f of document.querySelectorAll('iframe')){const u=f.src||'';if(!/claudeusercontent\\.com/.test(u)||/_warmup/.test(u))continue;const r=f.getBoundingClientRect(),a=r.width*r.height;if(a>=area){area=a;best=f}}return best}
+addEventListener('resize',()=>run());
+function show(e){e.style.removeProperty('display');e.removeAttribute('data-ct-hid')}
+function run(){const f=frame();
+  document.querySelectorAll('[data-ct-hid]').forEach(e=>{if(!ct.on||!f||e.matches(D)||e.querySelector(D))show(e)});
+  if(!ct.on||!f){if(f)['top','left','width','height'].forEach(k=>f.style.removeProperty(k));st.remove();document.querySelectorAll('[data-ct-full]').forEach(e=>e.removeAttribute('data-ct-full'));document.querySelectorAll('[data-ct-anc]').forEach(e=>e.removeAttribute('data-ct-anc'));return}
+  if(!st.isConnected)document.head.appendChild(st);
+  document.querySelectorAll('[data-ct-full]').forEach(e=>{if(e!==f)e.removeAttribute('data-ct-full')});f.setAttribute('data-ct-full','');
+  let n=f;while(n&&n!==document.documentElement){const p=n.parentElement;if(!p)break;p.setAttribute('data-ct-anc','');
+    for(const s of p.children){if(s===n||/^(SCRIPT|STYLE|LINK|META)$/.test(s.tagName)||s.hasAttribute('data-ct-hid'))continue;if(s.matches(D)||s.querySelector(D))continue;s.setAttribute('data-ct-hid','');s.style.setProperty('display','none','important')}
+    n=p}
+  // kapsayıcı kutu kaydırıyorsa çerçeveyi tam pencereye oturt
+  const r=f.getBoundingClientRect(),ot=parseFloat(f.style.top)||0,ol=parseFloat(f.style.left)||0;
+  if(Math.abs(r.top)>.5)f.style.setProperty('top',(ot-r.top)+'px','important');
+  if(Math.abs(r.left)>.5)f.style.setProperty('left',(ol-r.left)+'px','important');
+  f.style.setProperty('width',innerWidth+'px','important');f.style.setProperty('height',innerHeight+'px','important')}
+setInterval(run,800);run()})()`;
+function clean() { if (page && !page.webContents.isDestroyed()) page.webContents.executeJavaScript(CLEAN).catch(() => {}); }
+ipcMain.handle('toggle-clean', async () => {
+  try { return await page.webContents.executeJavaScript('window.__ct?(window.__ct.on=!window.__ct.on,window.__ct.run(),window.__ct.on):true'); } catch (e) { return true; }
+});
+ipcMain.on('reload', () => { if (page) page.webContents.loadURL(TRACKER); });
+
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  const ses = session.fromPartition('persist:claude');
+  ses.setUserAgent(ses.getUserAgent().replace(/ Electron\/\S+/, '').replace(/ calisma-takibi\/\S+/, ''));
+
+  win = new BaseWindow({
+    width: 1150, height: 840, minWidth: 380, minHeight: 500,
+    backgroundColor: '#000000', title: 'Çalışma takibi',
+    icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true,
+  });
+
+  bar = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true } });
+  page = new WebContentsView({ webPreferences: { partition: 'persist:claude', contextIsolation: true, sandbox: true } });
+  bar.setBackgroundColor('#000000');
+  page.setBackgroundColor('#000000');
+  win.contentView.addChildView(page);
+  win.contentView.addChildView(bar);
+  bar.webContents.loadFile(path.join(__dirname, 'bar.html'));
+  page.webContents.loadURL(TRACKER);
+
+  // Claude ve giriş sayfaları program içinde, diğer linkler (YouTube vb.) normal tarayıcıda açılır
+  page.webContents.setWindowOpenHandler(({ url }) => {
+    if (INSIDE.test(url)) return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, autoHideMenuBar: true, webPreferences: { partition: 'persist:claude' } } };
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  page.webContents.on('will-navigate', (e, url) => {
+    if (!INSIDE.test(url)) { e.preventDefault(); if (/^https?:\/\//i.test(url)) shell.openExternal(url); }
+  });
+  page.webContents.on('did-finish-load', clean);
+  page.webContents.on('did-navigate-in-page', clean);
+  page.webContents.on('page-title-updated', (e, t) => { win.setTitle(t ? 'Çalışma takibi · ' + t : 'Çalışma takibi'); });
+
+  win.on('resize', layout);
+  layout();
+  startMedia();
+  setTimeout(checkUpdate, 8000);
+  setInterval(checkUpdate, 3 * 3600 * 1000);
+  bar.webContents.on('did-finish-load', () => { if (updateReady) bar.webContents.send('update', updateReady); bar.webContents.send('ver', VERSION); });
+
+  win.on('closed', () => { win = null; app.quit(); });
+});
+
+app.on('before-quit', () => {
+  app.isQuitting = true;
+  if (ps) { try { ps.stdin.write('quit\n'); } catch (e) {} setTimeout(() => { try { ps && ps.kill(); } catch (e) {} }, 500); }
+});
+app.on('window-all-closed', () => app.quit());
