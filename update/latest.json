@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
-  "bundle": "update/bundle-2.0.0.json",
-  "sha256": "49c3cb3493131acd7e37c2d4164fb02fa218bd488223a0f66466328a03d9211f",
-  "notes": "İlk GitHub sürümü"
+  "version": "2.1.0",
+  "bundle": "update/bundle-2.1.0.json",
+  "sha256": "b82a6674ad3408ed9491474d98651df36e6113e05596292af976139f4710c5db",
+  "notes": "Daha akıcı kaydırma: ekran kartıyla çizim, hafifletilmiş sayfa düzenleyici ve medya çubuğu"
 }

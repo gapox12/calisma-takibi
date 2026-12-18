@@ -9,6 +9,10 @@ const REPO = process.env.CT_UPDATE_URL || 'https://raw.githubusercontent.com/gap
 
 const TRACKER = 'https://claude.ai/artifact/P1ypESeJPbeoFccmHtFyMP';
 const BAR = 76;
+// Kaydırma ve animasyonlar ekran kartında çizilsin (bazı dizüstülerde kart kara listede kalıp yazılımla çiziliyordu)
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
 const INSIDE = /^https:\/\/([a-z0-9-]+\.)*(claude\.ai|anthropic\.com|google\.com|googleusercontent\.com|gstatic\.com|apple\.com|claudeusercontent\.com)(\/|$)/i;
 
 let win, bar, page, ps, psTries = 0, last = null;
@@ -176,16 +180,16 @@ function run(){const f=frame();
   document.querySelectorAll('[data-ct-hid]').forEach(e=>{if(!ct.on||!f||e.matches(D)||e.querySelector(D))show(e)});
   if(!ct.on||!f){if(f)['top','left','width','height'].forEach(k=>f.style.removeProperty(k));st.remove();document.querySelectorAll('[data-ct-full]').forEach(e=>e.removeAttribute('data-ct-full'));document.querySelectorAll('[data-ct-anc]').forEach(e=>e.removeAttribute('data-ct-anc'));return}
   if(!st.isConnected)document.head.appendChild(st);
-  document.querySelectorAll('[data-ct-full]').forEach(e=>{if(e!==f)e.removeAttribute('data-ct-full')});f.setAttribute('data-ct-full','');
-  let n=f;while(n&&n!==document.documentElement){const p=n.parentElement;if(!p)break;p.setAttribute('data-ct-anc','');
+  document.querySelectorAll('[data-ct-full]').forEach(e=>{if(e!==f)e.removeAttribute('data-ct-full')});if(!f.hasAttribute('data-ct-full'))f.setAttribute('data-ct-full','');
+  let n=f;while(n&&n!==document.documentElement){const p=n.parentElement;if(!p)break;if(!p.hasAttribute('data-ct-anc'))p.setAttribute('data-ct-anc','');
     for(const s of p.children){if(s===n||/^(SCRIPT|STYLE|LINK|META)$/.test(s.tagName)||s.hasAttribute('data-ct-hid'))continue;if(s.matches(D)||s.querySelector(D))continue;s.setAttribute('data-ct-hid','');s.style.setProperty('display','none','important')}
     n=p}
   // kapsayıcı kutu kaydırıyorsa çerçeveyi tam pencereye oturt
   const r=f.getBoundingClientRect(),ot=parseFloat(f.style.top)||0,ol=parseFloat(f.style.left)||0;
   if(Math.abs(r.top)>.5)f.style.setProperty('top',(ot-r.top)+'px','important');
   if(Math.abs(r.left)>.5)f.style.setProperty('left',(ol-r.left)+'px','important');
-  f.style.setProperty('width',innerWidth+'px','important');f.style.setProperty('height',innerHeight+'px','important')}
-setInterval(run,800);run()})()`;
+  if(f.style.width!==innerWidth+'px')f.style.setProperty('width',innerWidth+'px','important');if(f.style.height!==innerHeight+'px')f.style.setProperty('height',innerHeight+'px','important')}
+let q=0;new MutationObserver(()=>{if(!q){q=1;setTimeout(()=>{q=0;run()},250)}}).observe(document.body,{childList:true,subtree:true});setInterval(run,4000);run()})()`;
 function clean() { if (page && !page.webContents.isDestroyed()) page.webContents.executeJavaScript(CLEAN).catch(() => {}); }
 ipcMain.handle('toggle-clean', async () => {
   try { return await page.webContents.executeJavaScript('window.__ct?(window.__ct.on=!window.__ct.on,window.__ct.run(),window.__ct.on):true'); } catch (e) { return true; }
