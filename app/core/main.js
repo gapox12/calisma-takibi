@@ -188,6 +188,24 @@ setInterval(() => { sendPage(last); pushTheme(); }, 5000);
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
+// Masaüstü ve Başlat menüsü kısayollarının simgesini programın logosuna çevirir (logo sabit bir yere kopyalanır, güncellemelerde yolu değişmesin)
+function setIcons() {
+  if (process.platform !== 'win32') return;
+  try {
+    const ico = path.join(app.getPath('userData'), 'logo.ico'), src = path.join(__dirname, 'icon.ico');
+    const buf = fs.readFileSync(src);
+    let same = false; try { same = fs.readFileSync(ico).equals(buf); } catch (e) {}
+    if (!same) fs.writeFileSync(ico, buf);
+    for (const dir of [app.getPath('desktop'), path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')]) {
+      const lnk = path.join(dir, 'Calisma Takibi.lnk');
+      if (!fs.existsSync(lnk)) continue;
+      let cur = null; try { cur = shell.readShortcutLink(lnk); } catch (e) { continue; }
+      if (cur.icon === ico && same) continue;
+      shell.writeShortcutLink(lnk, 'update', { icon: ico, iconIndex: 0 });
+    }
+  } catch (e) { log('simge: ' + e.message); }
+}
+
 function layout() {
   if (!win) return;
   const [w, h] = win.getContentSize();
@@ -274,7 +292,7 @@ app.whenReady().then(() => {
   win = new BaseWindow({
     width: 1150, height: 840, minWidth: 380, minHeight: 500,
     backgroundColor: '#000000', title: 'Çalışma takibi',
-    icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true,
+    icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'), autoHideMenuBar: true,
   });
 
   bar = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true } });
@@ -302,6 +320,7 @@ app.whenReady().then(() => {
   win.on('resize', layout);
   layout();
   startMedia();
+  setIcons();
   setTimeout(checkUpdate, 8000);
   setInterval(checkUpdate, 3 * 3600 * 1000);
   bar.webContents.on('did-finish-load', () => { if (updateReady) bar.webContents.send('update', updateReady); bar.webContents.send('ver', VERSION); bar.webContents.send('mode', mode || ''); });

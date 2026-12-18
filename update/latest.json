@@ -1,6 +1,6 @@
 {
-  "version": "2.2.0",
-  "bundle": "update/bundle-2.2.0.json",
-  "sha256": "21ec5e7798cb2d94cbb3d23c362668d388cba93359d44835f9c093c0144740dd",
-  "notes": "İlk açılışta seçim: Claude ile ya da Claude olmadan (veriler bu bilgisayarda). Elle ekle süre alanı düzeltildi."
+  "version": "2.2.1",
+  "bundle": "update/bundle-2.2.1.json",
+  "sha256": "1c75f5f4a8cf770bd21c0225f01a0e9336109d07c3cc9db0c25e7811de0b01a6",
+  "notes": "Yeni logo: dişli"
 }

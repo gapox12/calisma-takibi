@@ -12,7 +12,7 @@ body{display:grid;place-items:center;padding:32px 20px;overflow:auto;position:re
 .bg i:nth-child(3){left:5vmax;bottom:-48vmax;background:#13a8a0;animation-duration:23s}
 @keyframes d{to{transform:translate(6vmax,5vmax) scale(1.1)}}
 main{width:100%;max-width:820px}
-h1{font-size:32px;font-weight:700;letter-spacing:-.02em}
+h1{font-size:32px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:14px}
 .lead{color:#ffffffb3;margin:8px 0 28px;font-size:16px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:640px){.opts{grid-template-columns:1fr}}
@@ -32,7 +32,7 @@ li b{flex:none;width:18px;text-align:center;font-weight:700}
 </style></head><body>
 <div class="bg"><i></i><i></i><i></i></div>
 <main>
-  <h1>Çalışma takibi</h1>
+  <h1><img src="icon.png" alt="" width="44" height="44">Çalışma takibi</h1>
   <p class="lead">Nasıl kullanmak istersin?</p>
   <div class="opts">
     <button id="claude" type="button">
