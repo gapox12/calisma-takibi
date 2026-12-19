@@ -66,6 +66,7 @@ ipcMain.on('bar-menu', e => {
     { label: 'Claude ile kullan', type: 'radio', checked: mode === 'claude', click: () => pick('claude') },
     { label: 'Claude olmadan kullan', type: 'radio', checked: mode === 'local', click: () => pick('local') },
     { type: 'separator' },
+    { label: 'Sayfayı yenile', click: () => start() },
     { label: 'Yerel verilerin klasörünü aç', click: () => shell.openPath(app.getPath('userData')) },
   ]).popup({ window: win });
 });
@@ -313,6 +314,7 @@ ipcMain.handle('toggle-clean', async () => {
 });
 ipcMain.on('reload', () => start());
 
+log('başladı: sürüm ' + VERSION + ', Chromium ' + process.versions.chrome + ', Electron ' + process.versions.electron);
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   const ses = session.fromPartition('persist:claude');
@@ -356,6 +358,24 @@ app.whenReady().then(() => {
     if (!INSIDE.test(url)) { e.preventDefault(); if (/^https?:\/\//i.test(url)) shell.openExternal(url); }
   });
   page.webContents.on('did-finish-load', clean);
+  // Tanılama: Claude sayfası açılırken ne olduğunu kayıt dosyasına yazar
+  page.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && code !== -3) log('sayfa yüklenemedi: ' + code + ' ' + desc + ' ' + String(url).slice(0, 120)); });
+  page.webContents.on('render-process-gone', (e, d) => { log('sayfa çöktü: ' + (d && d.reason) + ' ' + (d && d.exitCode)); setTimeout(start, 3000); });
+  page.webContents.on('unresponsive', () => log('sayfa yanıt vermiyor'));
+  let errN = 0;
+  page.webContents.on('console-message', (e, a, b) => {
+    const lvl = typeof a === 'number' ? a : e.level, msg = String(typeof a === 'number' ? b : e.message || '');
+    if ((lvl === 3 || lvl === 'error') && errN < 25 && !isApp(page.webContents.getURL())) { errN++; log('sayfa hatası: ' + msg.replace(/\s+/g, ' ').slice(0, 300)); }
+  });
+  page.webContents.on('did-finish-load', () => {
+    if (mode !== 'claude') return;
+    errN = 0;
+    setTimeout(() => {
+      if (!page || page.webContents.isDestroyed() || isApp(page.webContents.getURL())) return;
+      page.webContents.executeJavaScript('JSON.stringify({u:location.href.slice(0,90),t:document.title,f:document.querySelectorAll("iframe").length,x:((document.body&&document.body.innerText)||"").replace(/\\s+/g," ").slice(0,400)})')
+        .then(r => log('claude sayfası: ' + r)).catch(e => log('claude sayfası okunamadı: ' + e.message));
+    }, 15000);
+  });
   page.webContents.on('did-navigate-in-page', clean);
   page.webContents.on('page-title-updated', (e, t) => { win.setTitle(t ? 'Çalışma takibi · ' + t : 'Çalışma takibi'); });
 

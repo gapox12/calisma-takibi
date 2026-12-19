@@ -1,6 +1,6 @@
 {
-  "version": "2.3.1",
-  "bundle": "update/bundle-2.3.1.json",
-  "sha256": "4552d991503e161099acd35e62676d569e5811c6168e070a3f0fc85c5d856fbb",
-  "notes": "LoL: arka plan artık seçtiğin kostümün resmi (renk seçenekleri ve yeni kostümler dahil, istemciden alınır)"
+  "version": "2.3.2",
+  "bundle": "update/bundle-2.3.2.json",
+  "sha256": "ec23e69325e1baaa383e722d38372a1bee3fe35d81385e2a426ec2cab7bba1d5",
+  "notes": "Claude sayfası için tanılama kaydı; sağ tık menüsüne Sayfayı yenile"
 }
