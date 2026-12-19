@@ -1,6 +1,6 @@
 {
-  "version": "2.3.2",
-  "bundle": "update/bundle-2.3.2.json",
-  "sha256": "ec23e69325e1baaa383e722d38372a1bee3fe35d81385e2a426ec2cab7bba1d5",
-  "notes": "Claude sayfası için tanılama kaydı; sağ tık menüsüne Sayfayı yenile"
+  "version": "2.3.3",
+  "bundle": "update/bundle-2.3.3.json",
+  "sha256": "3bbb92e5ff2ad874350ee792282752b88320f439c66be7b495099c779c55b434",
+  "notes": "Claude sayfası yüklenemezse ya da yarım kalırsa (ör. açılışta internet değişirken) program kendisi yeniden dener"
 }

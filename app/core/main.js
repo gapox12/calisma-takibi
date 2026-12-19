@@ -29,6 +29,7 @@ const isApp = u => /^ct-app:\/\/app\//.test(u || '');
 const fromPage = e => page && e.sender === page.webContents && isApp(e.senderFrame && e.senderFrame.url);
 async function start() {
   if (!page || page.webContents.isDestroyed()) return;
+  clearTimeout(retryT); retryT = 0;
   if (!mode) {
     // daha önce Claude ile giriş yapmış biri (eski sürümden gelen) soru görmeden devam eder
     let had = false;
@@ -187,6 +188,30 @@ function sendPage(o) {
     f.executeJavaScript('typeof window.ctMedia==="function"&&window.ctMedia(' + info + ')').catch(() => {});
   }
 }
+// ---- Kendi kendine toparlanma: Claude sayfası yüklenemez ya da yarım kalırsa (ör. açılışta internet bağlantısı değişirken) yeniden dener ----
+let retryN = 0, retryT = 0, loadedAt = 0, missingSince = 0, wasOnline = true;
+function retryLater() {
+  clearTimeout(retryT);
+  const wait = Math.min(60000, 3000 * Math.pow(2, Math.min(retryN, 5)));
+  retryN++;
+  retryT = setTimeout(() => { log('sayfa yeniden yükleniyor (' + retryN + '. deneme)'); start(); }, wait);
+}
+function appFrameOk() {
+  try { return page.webContents.mainFrame.framesInSubtree.some(f => /claudeusercontent\.com/.test(f.url || '') && !/_warmup/.test(f.url || '')); } catch (e) { return false; }
+}
+setInterval(() => {
+  if (mode !== 'claude' || !page || page.webContents.isDestroyed()) return;
+  const url = page.webContents.getURL(), online = net.isOnline();
+  if (appFrameOk()) { missingSince = 0; retryN = 0; wasOnline = online; return; }
+  if (!online) { wasOnline = false; return; }
+  // bağlantı geri geldiyse hemen; giriş sayfası değilse ve uygulama 40 sn'dir görünmüyorsa yeniden dene
+  if (!wasOnline) { wasOnline = true; log('bağlantı geri geldi, sayfa yenileniyor'); start(); missingSince = 0; return; }
+  const onApp = /^https:\/\/claude\.ai\/(.*\/)?artifact\//.test(url) || /^chrome-error:/.test(url) || !url;
+  if (!onApp || page.webContents.isLoading()) { missingSince = 0; return; }
+  if (!missingSince) { missingSince = Date.now(); return; }
+  if (Date.now() - missingSince > 40000 && !retryT) { missingSince = 0; log('uygulama görünmüyor, sayfa yenileniyor'); retryLater(); }
+}, 10000);
+
 // ---- League of Legends ----
 function sendLolPage() {
   if (!page || page.webContents.isDestroyed()) return;
@@ -359,7 +384,12 @@ app.whenReady().then(() => {
   });
   page.webContents.on('did-finish-load', clean);
   // Tanılama: Claude sayfası açılırken ne olduğunu kayıt dosyasına yazar
-  page.webContents.on('did-fail-load', (e, code, desc, url, isMain) => { if (isMain && code !== -3) log('sayfa yüklenemedi: ' + code + ' ' + desc + ' ' + String(url).slice(0, 120)); });
+  page.webContents.on('did-fail-load', (e, code, desc, url, isMain) => {
+    if (!isMain || code === -3) return;
+    log('sayfa yüklenemedi: ' + code + ' ' + desc + ' ' + String(url).slice(0, 120));
+    retryLater();
+  });
+  page.webContents.on('did-finish-load', () => { if (!/^chrome-error:/.test(page.webContents.getURL())) loadedAt = Date.now(); });
   page.webContents.on('render-process-gone', (e, d) => { log('sayfa çöktü: ' + (d && d.reason) + ' ' + (d && d.exitCode)); setTimeout(start, 3000); });
   page.webContents.on('unresponsive', () => log('sayfa yanıt vermiyor'));
   let errN = 0;
@@ -371,7 +401,7 @@ app.whenReady().then(() => {
     if (mode !== 'claude') return;
     errN = 0;
     setTimeout(() => {
-      if (!page || page.webContents.isDestroyed() || isApp(page.webContents.getURL())) return;
+      if (!page || page.webContents.isDestroyed() || isApp(page.webContents.getURL()) || appFrameOk()) return;
       page.webContents.executeJavaScript('JSON.stringify({u:location.href.slice(0,90),t:document.title,f:document.querySelectorAll("iframe").length,x:((document.body&&document.body.innerText)||"").replace(/\\s+/g," ").slice(0,400)})')
         .then(r => log('claude sayfası: ' + r)).catch(e => log('claude sayfası okunamadı: ' + e.message));
     }, 15000);
