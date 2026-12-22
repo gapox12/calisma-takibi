@@ -1,6 +1,6 @@
 {
-  "version": "2.3.3",
-  "bundle": "update/bundle-2.3.3.json",
-  "sha256": "3bbb92e5ff2ad874350ee792282752b88320f439c66be7b495099c779c55b434",
-  "notes": "Claude sayfası yüklenemezse ya da yarım kalırsa (ör. açılışta internet değişirken) program kendisi yeniden dener"
+  "version": "2.4.0",
+  "bundle": "update/bundle-2.4.0.json",
+  "sha256": "02d2d3a5d98cd11c284b7eb31bebfec3122a00defade711be38eef63dff516ff",
+  "notes": "Yeni arayüzler: Odak, Kokpit ve Pafta (sağ üstteki Arayüz düğmesinden)"
 }

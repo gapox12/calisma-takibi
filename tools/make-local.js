@@ -46,7 +46,7 @@ const SHIM = `<script>
   window.claude = { use: async n => n === "db" ? db : n === "user" ? user : null };
 })();
 </script>
-<style>#st3,#anim,#inst,#mt,.lochide{display:none!important}</style>`;
+<style>#st3,#sct,#anim,#inst,#mt,.lochide{display:none!important}</style>`;
 rep('<head>', '<head>\n' + SHIM);
 
 // 3B sahneler kapalı
