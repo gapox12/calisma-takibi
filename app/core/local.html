@@ -184,7 +184,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="acts" id="qw" hidden><button id="qm" aria-label="Bir soru eksilt">−1</button><span id="qv">0 soru</span><button id="qp">+1 soru</button></div>
   <form id="yf" class="yv" hidden><input id="yu" type="url" inputmode="url" placeholder="Çalıştığın YouTube videosunun linki" aria-label="YouTube video linki"><button>Ekle</button></form>
   <div id="yl" class="yl"></div>
-  <div class="acts" id="dr"><button id="drop" hidden>Kaydetmeden kapat</button></div>
+  <div class="acts" id="dr"><button id="cut" type="button" hidden>Süre sil</button><button id="drop" hidden>Kaydetmeden kapat</button></div>
   <div id="chips" role="group" aria-label="Ders seç"></div>
   <div id="tpw" hidden><label class="tpl">Konu<select id="tps"></select></label></div>
   <div class="opts" role="group" aria-label="Pomodoro ve ses">
@@ -450,6 +450,15 @@ input,select{min-height:46px;border:1px solid var(--line);border-radius:14px;pad
   <button id="more" hidden>Daha eski kayıtlar</button>
 </section>
 </div></main>
+<dialog id="cutd" aria-labelledby="cuth">
+  <div class="cth"><h2 id="cuth">Süre sil</h2><button type="button" id="cutx" aria-label="Kapat">×</button></div>
+  <p class="sub">Hangi kayıttan sileceksin?</p>
+  <div id="cutl" role="radiogroup" aria-label="Kayıt"></div>
+  <p class="sub" id="cutq">Ne kadar?</p>
+  <div id="cutm"><button type="button" data-m="5">5 dk</button><button type="button" data-m="10">10 dk</button><button type="button" data-m="15">15 dk</button><button type="button" data-m="30">30 dk</button><button type="button" data-m="60">1 sa</button><label><input id="cuti" type="number" min="1" max="960" inputmode="numeric" placeholder="başka" aria-label="Silinecek dakika"> dk</label></div>
+  <p id="cutr" aria-live="polite"></p>
+  <div class="cta"><button type="button" id="cuta">Kaydın tamamını sil</button><button type="button" id="cutg" class="pri">Sil</button></div>
+</dialog>
 <div id="toast" hidden role="status"><span id="tm"></span><button id="tu" hidden>Geri al</button></div>
 
 <style>
@@ -489,6 +498,36 @@ input,select,textarea{background:#ffffff0d;border:1px solid #ffffff1f}
 .fd{box-shadow:inset 0 1px 0 #ffffff26,0 10px 26px #00000059}
 :root.mini #lq{display:none}
 @media (prefers-reduced-motion:reduce){#lq i{animation:none}}
+</style>
+<style>
+#dr{align-items:center}#dr #cut,#dr #drop{font-size:14.5px;min-height:40px;margin:0;padding:0 14px}
+#cutl .dot{display:block;width:10px;height:10px;border-radius:50%}
+#cutd{margin:auto;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border-radius:24px;border:1px solid #ffffff33;background:#14141b;color:#fff;box-shadow:0 30px 80px #000c}
+#cutd::backdrop{background:#000000a6}
+#cutd .cth{display:flex;justify-content:space-between;align-items:center}
+#cutd .cth button{width:40px;height:40px;padding:0;font-size:22px;border-radius:50%;background:#ffffff14;color:#fff;border:0;box-shadow:none}
+#cutd .sub{margin:10px 0 8px}
+#cutl{display:grid;gap:6px;max-height:min(260px,36dvh);overflow:auto}
+#cutl button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;width:100%;padding:10px 12px;min-height:50px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff1c;box-shadow:none;color:#fff;font-weight:600}
+#cutl button small{display:block;font-weight:400;font-size:13px;color:#b9b9c4}
+#cutl button[aria-checked=true]{border-color:#fff;background:#ffffff21}
+#cutl b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#cutm{display:flex;flex-wrap:wrap;gap:6px}
+#cutm button{min-height:42px;padding:0 13px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff26;box-shadow:none;color:#fff;font-weight:600}
+#cutm button[aria-pressed=true]{background:#fff;color:#000}
+#cutm label{display:inline-flex;align-items:center;gap:6px}
+#cutm input{width:88px;min-height:42px;font-size:16px}
+#cutr{min-height:22px;margin:14px 0 12px;font-weight:600}
+#cutd .cta{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#cutd .cta button{min-height:46px;padding:0 18px;border-radius:999px;font-weight:600}
+#cuta{background:#ffffff0d;border:1px solid #ff7a66;color:#ff9c8c;box-shadow:none}
+#cutg{flex:1;min-width:130px;background:#fff;color:#000;border:0}
+#cutg:disabled{opacity:.4}
+:root.mini #cut{display:none}
+:root[data-ui=pafta] #cutd,:root[data-ui=pafta] #cutd button,:root[data-ui=pafta] #cutd input{border-radius:0!important}
+:root[data-ui=pafta] #cutd{background:#0d1a30;background:oklch(from var(--l1) .22 min(c,.05) h);border:1.5px solid #ffffffb3}
+:root[data-ui=pafta] #cutm button[aria-pressed=true]{background:#fff;color:#0b1526}
+:root[data-ui=kokpit] #cutd{border-radius:14px}
 </style>
 <style>
 /* ---- Arayüz seçici ---- */
@@ -1534,7 +1573,7 @@ function uiClock(s,ms){ // s: SSDDss
   if(uiNow==="kokpit"){const t=Math.floor(ms/1000);if(t!==kTot){kTot=t;$("#ksec").style.transform=`rotate(${t*6}deg)`;const mn=(ms/60000)%60;$("#kmin").setAttribute("stroke-dasharray",(mn/60*100).toFixed(2)+" 200");$("#kmin").style.opacity=mn>.02?1:0}}}
 function uiTick(m){
   if(uiNow==="kokpit"){const w=weekMin(),k=G+"|";if(kG!==k){kG=k;gauge("gl",G/60,"bugün, saat");gauge("gr",G*7/60,"bu hafta, saat")}
-    const live=T&&dk(new Date(T.start))===dk(new Date())?el(T,Date.now())/60000:0;gset("gl",m,fm(m));gset("gr",w+live,fm(w+live))}
+    const live=canli();gset("gl",m,fm(m));gset("gr",w+live,fm(w+live))}
   if(uiNow==="pafta"){const n=new Date(),q=Math.min(100,m/G*100),x=(l,v)=>`<div><small>${l}</small>${v}</div>`;
     const h=x("Ders",esc($("#cur").textContent||"–"))+x("Bugün",fm(m))+x("Hedef",fm(G))+x("Tarih",pad(n.getDate())+"."+pad(n.getMonth()+1)+"."+n.getFullYear())+`<div><small>Hedefin yüzdesi</small>%${Math.round(m/G*100)}<u><i style="width:${q}%"></i></u></div>`+x("İlk sınav",esc(($("#mx").textContent||"").replace("İlk sınav: ","")||"yok"));
     const a=$("#ant");if(a.dataset.v!==h){a.dataset.v=h;a.innerHTML=h}}}
@@ -1557,6 +1596,9 @@ function opts(){const o=act();$("#ac").innerHTML=o.map(x=>`<option value="${esc(
 
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
 const el=(t,now)=>t?Math.max(0,(t.pausedAt||now)-t.start-(t.pausedMs||0)):0;
+// Çalışan sayacın bugüne ve haftaya eklenecek dakikası. "Bitir"den sonra kayıt eklenip sayaç kapanana kadarki kısa arada aynı süre iki kez sayılmasın
+const kayitli=t=>!!t&&S.some(x=>x.src==="timer"&&+x.start===t.start);
+const canli=()=>T&&!kayitli(T)&&dk(new Date(T.start))===dk(new Date())?el(T,Date.now())/60000:0;
 const FD=[...document.querySelectorAll(".fd")];
 FD.forEach(f=>{f.v="0";f.innerHTML='<span class="u"><b>0</b></span><span class="l"><b>0</b></span><span class="fu"><b>0</b></span><span class="fl"><b>0</b></span>'});
 function setF(f,v){
@@ -1576,7 +1618,7 @@ function tick(){
   const now=Date.now(),today=dk(new Date());
   clock();
   let m=S.filter(x=>x.day===today).reduce((a,x)=>a+(+x.min||0),0);
-  if(T&&dk(new Date(T.start))===today)m+=el(T,now)/60000;
+  m+=canli();
   $("#tt").innerHTML="bugün <b>"+fm(m)+"</b> / "+fm(G);
   $("#tb").style.width=Math.min(100,m/G*100)+"%";
   $("#gbar").classList.toggle("done",m>=G);
@@ -1621,7 +1663,7 @@ function breakLive(){
 function breakDay(){
   const today=dk(new Date()),all=[];
   S.forEach(x=>{if(x.day===today&&Array.isArray(x.breaks))x.breaks.forEach(b=>all.push({...b,c:x.course}))});
-  if(T&&dk(new Date(T.start))===today&&Array.isArray(T.breaks))T.breaks.forEach(b=>all.push({...b,c:T.course}));
+  if(T&&!kayitli(T)&&dk(new Date(T.start))===today&&Array.isArray(T.breaks))T.breaks.forEach(b=>all.push({...b,c:T.course}));
   all.sort((a,b)=>(b.s||0)-(a.s||0));
   const tot=all.reduce((a,b)=>a+Math.max(0,(b.e||0)-(b.s||0)),0);
   $("#bdh").textContent=all.length?"Bugünkü molalar · "+fm(tot/60000):"Bugün henüz mola kaydı yok";
@@ -1694,7 +1736,7 @@ function trayIcon(){
 function timerUI(){
   chips();
   $("#go").textContent=T?"Bitir":"Başlat";$("#go").classList.toggle("on",!!T);
-  $("#go").disabled=$("#pz").disabled=!db||!U||!loaded||busy||(!T&&!sel);$("#drop").hidden=$("#pz").hidden=!T;
+  $("#go").disabled=$("#pz").disabled=!db||!U||!loaded||busy||(!T&&!sel);$("#drop").hidden=$("#pz").hidden=!T;$("#cut").hidden=!db||!U||!loaded||(!T&&!S.length);if($("#cutd").open)cutUI();
   $("#pz").textContent=T&&T.pausedAt?"Devam":"Duraklat";$("#pz").classList.toggle("res",!!(T&&T.pausedAt));
   $("#cur").textContent=T?lab(T.course)+(T.pausedAt?" · molada":" · "+hm(new Date(T.start))+"'den beri"):(sel?lab(sel):cfgLoaded?"Ders ekleyince başlayabilirsin":"");
   $("#top").classList.toggle("pz",!!(T&&T.pausedAt));
@@ -1758,10 +1800,10 @@ async function startStop(){
   try{
     if(!T){await R.tm().set({course:sel,start:Date.now(),tp:(TP[sel]||[]).some(x=>x.id===selTp)?selTp:"",q:0})}
     else{
-      const t=T,end=Date.now(),min=Math.round(el(t,end)/60000),pm=Math.round(((t.pausedMs||0)+(t.pausedAt?end-t.pausedAt:0))/60000);
+      const t=T,end=Date.now(),min=Math.round(el(t,end)/60000),pm=Math.max(0,Math.round(((t.pausedMs||0)-(t.cut||0)+(t.pausedAt?end-t.pausedAt:0))/60000));
       const breaks=[...(t.breaks||[])];if(t.pausedAt)breaks.push({s:t.pausedAt,e:end,apps:appsFor(t)});
       clearTimeout(qT);const q=qLocal!==null?qLocal:(+t.q||0);qLocal=null;
-      if(min>=1)await R.ses().add({course:t.course,start:t.start,end,min,pausedMin:pm,breaks,tp:t.tp||"",tpn:tname(t.course,t.tp),q,dist:distArr(),v:t.v||[],m:curM(t),day:dk(new Date(t.start)),note:"",src:"timer"});
+      if(min>=1)await R.ses().doc("t"+t.start).set({course:t.course,start:t.start,end,min,pausedMin:pm,breaks,tp:t.tp||"",tpn:tname(t.course,t.tp),q,dist:distArr(),v:t.v||[],m:curM(t),day:dk(new Date(t.start)),note:"",src:"timer"});
       await R.tm().delete();
       toast(min>=1?lab(t.course)+": "+fm(min)+" kaydedildi":"1 dakikadan kısa, kaydedilmedi");
     }
@@ -1772,7 +1814,7 @@ async function pauseResume(){
   if(!db||!U||!T||busy)return;busy=true;timerUI();
   const t=T,now=Date.now();
   const breaks=[...(t.breaks||[])];
-  const tb={tp:t.tp||"",q:qLocal!==null?qLocal:(+t.q||0),dist:distArr(),v:t.v||[],m:curM(t)};
+  const tb={cut:t.cut||0,tp:t.tp||"",q:qLocal!==null?qLocal:(+t.q||0),dist:distArr(),v:t.v||[],m:curM(t)};
   try{await R.tm().set(t.pausedAt?{...tb,course:t.course,start:t.start,pausedMs:(t.pausedMs||0)+(now-t.pausedAt),pausedAt:0,breaks:[...breaks,{s:t.pausedAt,e:now,apps:appsFor(t)}]}:{...tb,course:t.course,start:t.start,pausedMs:t.pausedMs||0,pausedAt:now,breaks})}catch(e){err(e)}
   busy=false;timerUI();
 }
@@ -1789,7 +1831,50 @@ $("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 $("#go").addEventListener("click",startStop);
 $("#pz").addEventListener("click",pauseResume);
 $("#bgo").addEventListener("click",pauseResume);
-$("#drop").addEventListener("click",async()=>{if(!db||!U||!T)return;const t=T;try{await R.tm().delete();toast("Sayaç kaydedilmeden kapatıldı",async()=>{try{const r={v:t.v||[],m:curM(t),course:t.course,start:t.start,pausedMs:t.pausedMs||0,pausedAt:t.pausedAt||0,breaks:t.breaks||[],tp:t.tp||"",q:+t.q||0,dist:t.dist||[]};if(t.brk)r.brk=t.brk;await R.tm().set(r)}catch(e){err(e)}})}catch(e){err(e)}});
+$("#drop").addEventListener("click",async()=>{if(!db||!U||!T)return;const t=T;try{await R.tm().delete();toast("Sayaç kaydedilmeden kapatıldı",async()=>{try{const r={cut:t.cut||0,v:t.v||[],m:curM(t),course:t.course,start:t.start,pausedMs:t.pausedMs||0,pausedAt:t.pausedAt||0,breaks:t.breaks||[],tp:t.tp||"",q:+t.q||0,dist:t.dist||[]};if(t.brk)r.brk=t.brk;await R.tm().set(r)}catch(e){err(e)}})}catch(e){err(e)}});
+// ---- Süre sil: çalışan sayaçtan ya da kayıtlı bir oturumdan dakika düşer ----
+let cutId="",cutM=0,cutBusy=false;
+const cutList=()=>[...(T&&!kayitli(T)?[{id:"*",c:T.course,min:Math.floor(el(T,Date.now())/60000),t:"şu an çalışan sayaç"}]:[]),
+  ...[...S].sort((a,b)=>(b.start||0)-(a.start||0)).slice(0,12).map(x=>{const d=new Date(+x.start||0),p=String(x.day||"").split("-").map(Number);
+    return {id:x.id,c:x.course,min:+x.min||0,t:(x.day===dk(new Date())?"bugün":p.length===3?p[2]+" "+(AY[p[1]-1]||""):"")+(x.src==="manual"?" · elle eklendi":" · "+hm(d))}})];
+function cutUI(){
+  const L=cutList();if(!L.length){$("#cutd").close();return}
+  if(!L.some(x=>x.id===cutId))cutId=L[0].id;
+  const h=L.map(x=>`<button type="button" role="radio" data-id="${esc(x.id)}" aria-checked="${x.id===cutId}"><span class="dot" style="background:${esc(col(x.c))}"></span><span>${esc(lab(x.c))}<small>${esc(x.t)}</small></span><b>${fm(x.min)}</b></button>`).join("");
+  if($("#cutl").dataset.h!==h){const y=$("#cutl").scrollTop;$("#cutl").dataset.h=h;$("#cutl").innerHTML=h;$("#cutl").scrollTop=y}
+  const a=L.find(x=>x.id===cutId),k=Math.min(cutM,a.min),run=a.id==="*";
+  document.querySelectorAll("#cutm button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.m===cutM&&!$("#cuti").value)));
+  $("#cutr").textContent=!cutM?"":a.min<1?"Bu sayaçta silinecek süre yok.":cutM>=a.min?(run?"Sayaç sıfırlanacak.":"Kaydın tamamı silinecek."):lab(a.c)+": "+fm(a.min)+" → "+fm(a.min-k);
+  $("#cutg").disabled=cutBusy||!cutM||a.min<1;$("#cutg").textContent=cutM&&a.min>=1?fm(k)+" sil":"Sil";
+  $("#cuta").textContent=run?"Sayacı sıfırla":"Kaydın tamamını sil";$("#cuta").disabled=cutBusy||a.min<1;
+}
+async function cutDo(all){
+  const a=cutList().find(x=>x.id===cutId);if(!a||cutBusy||!db||!U)return;
+  cutBusy=true;cutUI();
+  try{
+    if(a.id==="*"){
+      // sayaç: silinen süre "cut" alanında tutulur ki mola süresine karışmasın
+      const t=T,st=t.start,e=el(t,Date.now()),ms=Math.floor(all?e:Math.min(e,cutM*60000));
+      await R.tm().update({pausedMs:(t.pausedMs||0)+ms,cut:(t.cut||0)+ms});
+      toast(all||ms>=e-1000?"Sayaç sıfırlandı":"Sayaçtan "+fm(ms/60000)+" silindi",async()=>{if(!T||T.start!==st)return;try{await R.tm().update({pausedMs:Math.max(0,(T.pausedMs||0)-ms),cut:Math.max(0,(T.cut||0)-ms)})}catch(y){err(y)}});
+    }else{
+      const x=S.find(s=>s.id===a.id),keep={...x};delete keep.id;const ref=R.ses().doc(a.id),k=Math.min(cutM,a.min),tum=all||k>=a.min;
+      if(tum)await ref.delete();else await ref.update({min:a.min-k,end:(+x.start||0)+(a.min-k)*60000});
+      toast(lab(a.c)+(tum?" kaydı silindi":": "+fm(k)+" silindi"),async()=>{try{await ref.set(keep)}catch(y){err(y)}});
+    }
+    $("#cutd").close();
+  }catch(y){err(y)}
+  cutBusy=false;if($("#cutd").open)cutUI();
+}
+$("#cut").addEventListener("click",()=>{cutId="";cutM=0;$("#cuti").value="";cutUI();if(!$("#cutd").open)$("#cutd").showModal()});
+$("#cutx").addEventListener("click",()=>$("#cutd").close());
+$("#cutd").addEventListener("click",e=>{if(e.target===$("#cutd"))$("#cutd").close()});
+$("#cutl").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(b){cutId=b.dataset.id;cutUI()}});
+$("#cutm").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b){$("#cuti").value="";cutM=+b.dataset.m;cutUI()}});
+$("#cuti").addEventListener("input",()=>{cutM=Math.min(960,Math.max(0,Math.round(+$("#cuti").value||0)));cutUI()});
+$("#cutg").addEventListener("click",()=>cutDo(false));
+$("#cuta").addEventListener("click",()=>cutDo(true));
+setInterval(()=>{if($("#cutd").open)cutUI()},5000);
 $("#cf").addEventListener("submit",async e=>{
   e.preventDefault();const n=$("#nc").value.trim().slice(0,40);if(!n)return;
   if(C.some(x=>!x.h&&x.n.toLocaleLowerCase("tr")===n.toLocaleLowerCase("tr"))){toast("Bu ders zaten var.");return}
@@ -1859,7 +1944,7 @@ function cfgExtra(d){
 const tname=(c,id)=>{const t=(TP[c]||[]).find(x=>x.id===id);return t?t.n:""};
 const monKey=()=>{const n=new Date();return dk(new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7)))};
 const weekMin=()=>{const k=monKey();return S.filter(x=>x.day>=k).reduce((a,x)=>a+(+x.min||0),0)};
-const todayQ=()=>{const k=dk(new Date());return S.filter(x=>x.day===k).reduce((a,x)=>a+(+x.q||0),0)+(T&&dk(new Date(T.start))===k?(qLocal!==null?qLocal:+T.q||0):0)};
+const todayQ=()=>{const k=dk(new Date());return S.filter(x=>x.day===k).reduce((a,x)=>a+(+x.q||0),0)+(T&&!kayitli(T)&&dk(new Date(T.start))===k?(qLocal!==null?qLocal:+T.q||0):0)};
 
 function tpUI(){
   const c=T?T.course:sel,list=TP[c]||[];
@@ -2116,9 +2201,9 @@ function pubSync(){
   if(!S.length&&!T&&!CF)return;
   const now=new Date(),w=[];
   for(let i=6;i>=0;i--){const k=dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-i));w.push([k,S.filter(x=>x.day===k).reduce((a,x)=>a+(+x.min||0),0)])}
-  const o={nick:CF&&CF.nick?String(CF.nick):"",day:dk(now),today:myToday(),week:w,goal:G,ws:monKey(),wk:weekMin(),q:todayQ(),run:T?{n:lab(T.course),c:col(T.course),start:T.start,pausedMs:T.pausedMs||0,pausedAt:T.pausedAt||0}:null};
+  const o={nick:CF&&CF.nick?String(CF.nick):"",day:dk(now),today:myToday(),week:w,goal:G,ws:monKey(),wk:weekMin(),q:todayQ(),run:T&&!kayitli(T)?{n:lab(T.course),c:col(T.course),start:T.start,pausedMs:T.pausedMs||0,pausedAt:T.pausedAt||0}:null};
   const key=JSON.stringify(o);if(key===lastPub)return;
-  pubBusy=true;R.pub().set({...o,upd:Date.now()}).then(()=>{lastPub=key}).catch(()=>{}).finally(()=>{pubBusy=false});
+  pubBusy=true;R.pub().set({...o,upd:Date.now()}).then(()=>{lastPub=key;pubBusy=false;pubSync()}).catch(()=>{pubBusy=false});
 }
 function friends(){
   const now=Date.now(),today=dk(new Date());
@@ -2256,7 +2341,7 @@ $("#mpin").addEventListener("click",async()=>{if(!D)return;wpin=!wpin;try{localS
     if(editId&&!S.find(x=>x.id===editId))editId=null;
     render();timerUI();pubSync();
   },e=>{clearTimeout(to);$("#msg").textContent="Kayıtların okunamadı. Paylaşan kişiden sana düzenleme izni vermesini iste."});
-  R.tm().onSnapshot(s=>{const d=s.exists?s.data():null;T=d&&d.start?{m:Array.isArray(d.m)?d.m.filter(x=>x&&typeof x.t==="string").slice(0,30):[],v:Array.isArray(d.v)?d.v.filter(x=>typeof x==="string").slice(0,8):[],course:d.course,start:+d.start,pausedMs:+d.pausedMs||0,pausedAt:+d.pausedAt||0,breaks:Array.isArray(d.breaks)?d.breaks:[],brk:d.brk&&typeof d.brk==="object"?d.brk:null,tp:String(d.tp||""),q:+d.q||0,dist:Array.isArray(d.dist)?d.dist:[]}:null;timerUI();pubSync()},()=>{});
+  R.tm().onSnapshot(s=>{const d=s.exists?s.data():null;T=d&&d.start?{m:Array.isArray(d.m)?d.m.filter(x=>x&&typeof x.t==="string").slice(0,30):[],v:Array.isArray(d.v)?d.v.filter(x=>typeof x==="string").slice(0,8):[],course:d.course,start:+d.start,pausedMs:+d.pausedMs||0,pausedAt:+d.pausedAt||0,cut:+d.cut||0,breaks:Array.isArray(d.breaks)?d.breaks:[],brk:d.brk&&typeof d.brk==="object"?d.brk:null,tp:String(d.tp||""),q:+d.q||0,dist:Array.isArray(d.dist)?d.dist:[]}:null;timerUI();pubSync()},()=>{});
   db.collection("scenes").onSnapshot(s=>{SCN={};s.docs.forEach(d=>{const x=d.data();if(x&&typeof x==="object")SCN[d.id]={...x,_u:d.updateTime?String(+d.updateTime):JSON.stringify(x).length}});stage()},()=>{});
   db.collection("p").onSnapshot(async s=>{
     P=s.docs.map(d=>({...d.data(),id:d.id}));
