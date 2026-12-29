@@ -1,6 +1,6 @@
 {
-  "version": "2.4.1",
-  "bundle": "update/bundle-2.4.1.json",
-  "sha256": "037e0e66cf929d41e7fee260e44b273972578db23619942ef626fe92f756dd3e",
-  "notes": "Süre sil: sayaçtan ya da kayıttan dakika silme. Kaydederken yüzdenin bir an zıplaması düzeltildi."
+  "version": "2.4.2",
+  "bundle": "update/bundle-2.4.2.json",
+  "sha256": "6a1ac74c3157ef5fefdc6c438f3927f0cc0146b86d0c5b28cfbf8b0b8be3ecdb",
+  "notes": "Grafikte günün üzerine gelince o günün tarihi ve ders ders süreler"
 }

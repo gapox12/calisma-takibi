@@ -254,10 +254,11 @@ main{margin-top:-60px;display:grid;gap:16px;padding-bottom:max(40px,env(safe-are
 .nf label{flex:1}
 </style>
 <section class="card" data-pg="ozet" style="grid-column:1/-1">
-  <div class="ch"><h2>Birlikte çalışanlar</h2><small>yalnızca süreler görünür</small></div>
+  <div class="ch"><h2>Birlikte çalışanlar</h2><small id="shs">yalnızca süreler görünür</small></div>
   <div id="chal"></div>
   <div id="fr"><p class="empty">Yükleniyor…</p></div>
   <form class="nf" id="nf"><label>Başkalarına görünen adın<input id="nn" maxlength="30" placeholder="boş kalırsa hesap adın"></label><button class="pri" style="min-height:46px">Kaydet</button></form>
+  <label class="shr"><input type="checkbox" id="shd"> Hangi derse kaç saat çalıştığım arkadaşlarıma da görünsün</label>
 </section>
 
 <style>
@@ -415,6 +416,7 @@ input,select{min-height:46px;border:1px solid var(--line);border-radius:14px;pad
   <button id="more" hidden>Daha eski kayıtlar</button>
 </section>
 </div></main>
+<div id="dt" role="tooltip" hidden></div>
 <dialog id="cutd" aria-labelledby="cuth">
   <div class="cth"><h2 id="cuth">Süre sil</h2><button type="button" id="cutx" aria-label="Kapat">×</button></div>
   <p class="sub">Hangi kayıttan sileceksin?</p>
@@ -463,6 +465,33 @@ input,select,textarea{background:#ffffff0d;border:1px solid #ffffff1f}
 .fd{box-shadow:inset 0 1px 0 #ffffff26,0 10px 26px #00000059}
 :root.mini #lq{display:none}
 @media (prefers-reduced-motion:reduce){#lq i{animation:none}}
+</style>
+<style>
+.fw{height:36px}
+.fwd{flex:1;height:100%;display:flex;align-items:flex-end;border-radius:4px;cursor:default}
+.fwd i{flex:1;transition:opacity .15s}
+.fwd.dtsec i,.fwd:hover i{opacity:1}
+.fwd.dtsec{background:#ffffff1c}
+.col[data-dk]{cursor:default;border-radius:10px}.col.dtsec{background:#ffffff12}
+.hmg i.dtsec{outline:2px solid #fff;outline-offset:1px}
+.fwd:focus-visible,.col:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.shr{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;line-height:1.4;color:#c9c9d3;cursor:pointer}
+.shr input{width:20px;height:20px;min-height:0;flex:none;accent-color:#fff;margin:0;padding:0}
+#dt{position:fixed;z-index:60;left:0;top:0;width:max-content;min-width:210px;max-width:min(320px,calc(100vw - 16px));padding:12px 14px;border-radius:16px;background:#14141b;border:1px solid #ffffff33;box-shadow:0 18px 50px #000b;color:#fff;font-size:14px;pointer-events:none}
+#dt .dth{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;font-weight:600}
+#dt .dth small{display:block;font-weight:500;font-size:12.5px;color:#b9b9c4}
+#dt b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#dt .dtr{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:3px 9px;align-items:center;margin-top:9px}
+#dt .dtr>i{width:9px;height:9px;border-radius:50%}
+#dt .dtr small{color:#b9b9c4;font-size:12px}
+#dt .dtr b{font-weight:600}
+#dt .dtr u{grid-column:2/-1;height:4px;border-radius:2px;background:#ffffff1a;text-decoration:none;overflow:hidden;display:block}
+#dt .dtr em{display:block;height:100%;border-radius:2px}
+#dt p{margin:10px 0 0;font-size:12.5px;color:#b9b9c4}
+:root[data-ui=pafta] #dt,:root[data-ui=pafta] #dt i,:root[data-ui=pafta] #dt u,:root[data-ui=pafta] #dt em,:root[data-ui=pafta] .fwd,:root[data-ui=pafta] .fwd i{border-radius:0}
+:root[data-ui=pafta] #dt{background:#0d1a30;background:oklch(from var(--l1) .22 min(c,.05) h);border:1.5px solid #ffffffb3}
+:root[data-ui=kokpit] #dt{border-radius:12px}
+:root.mini #dt{display:none}
 </style>
 <style>
 #dr{align-items:center}#dr #cut,#dr #drop{font-size:14.5px;min-height:40px;margin:0;padding:0 14px}
@@ -1548,6 +1577,54 @@ $("#uip").addEventListener("click",e=>{const b=e.target.closest("button[data-u]"
 const uiClose=()=>{$("#uip").hidden=true;$("#uib").setAttribute("aria-expanded","false")};
 document.addEventListener("click",e=>{if(!$("#uip").hidden&&!$("#uip").contains(e.target))uiClose()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#uip").hidden){uiClose();$("#uib").focus()}});
+// ---- Gün kutusu: bir günün üzerine gelince (telefonda dokununca) o gün ve ders ders süreler ----
+const gunAd=k=>{const p=String(k).split("-").map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString("tr-TR",{day:"numeric",month:"long",weekday:"long"})};
+const sonGun=()=>{const n=new Date();return [6,5,4,3,2,1,0].map(i=>dk(new Date(n.getFullYear(),n.getMonth(),n.getDate()-i)))};
+function son7(r){const m={};r.week.forEach(x=>{if(Array.isArray(x))m[x[0]]=+x[1]||0});const t=dk(new Date());return sonGun().map(k=>[k,k===t?r.t:m[k]||0])}
+function dersDk(k){const m={};S.forEach(x=>{if(x.day===k&&+x.min>0){const o=m[x.course]=m[x.course]||{n:lab(x.course),c:col(x.course),m:0};o.m+=+x.min}});return m}
+const gunAcik={k:"",z:"",u:""},HEX=/^#[0-9a-f]{6}$/i;
+function gunHtml(k,u){
+  const bugun=k===dk(new Date()),me=!u||u===U;let L=[],top=0,alt="",kim="";
+  if(me){
+    const m=dersDk(k),cl=bugun?canli():0,xs=S.filter(x=>x.day===k),q=xs.reduce((a,x)=>a+(+x.q||0),0);
+    if(cl>=1){const o=m[T.course]=m[T.course]||{n:lab(T.course),c:col(T.course),m:0};o.m+=cl;o.s=true}
+    L=Object.values(m);top=L.reduce((a,x)=>a+x.m,0);
+    if(top>=1)alt=[xs.length?xs.length+" oturum":"",q?q+" soru":"","günlük hedef: %"+Math.round(top/G*100)].filter(Boolean).join(" · ");
+  }else{
+    const p=P.find(x=>x.id===u);if(!p)return "";
+    kim=(NM[u]&&NM[u].name)||p.nick||"Biri";
+    const w=(Array.isArray(p.week)?p.week:[]).find(x=>Array.isArray(x)&&x[0]===k),run=bugun&&p.run&&+p.run.start&&dk(new Date(+p.run.start))===k?p.run:null;
+    const cl=run?el({start:+run.start,pausedMs:+run.pausedMs||0,pausedAt:+run.pausedAt||0},Date.now())/60000:0;
+    top=(w?+w[1]||0:0)+cl;
+    if(p.wd&&typeof p.wd==="object"){
+      L=(Array.isArray(p.wd[k])?p.wd[k]:[]).slice(0,20).filter(x=>x&&+x.m>0).map(x=>({n:String(x.n||"Ders").slice(0,40),c:HEX.test(x.c)?x.c:"#8b93a7",m:+x.m}));
+      if(cl>=1){const n=String(run.n||"Ders").slice(0,40),o=L.find(x=>x.n===n);if(o){o.m+=cl;o.s=true}else L.push({n,c:HEX.test(run.c)?run.c:"#8b93a7",m:cl,s:true})}
+    }else if(top>=1)alt="Ders ayrıntısını paylaşmıyor";
+  }
+  L.sort((a,b)=>b.m-a.m);const mx=L.length?L[0].m:1;
+  return `<div class="dth"><span>${kim?`<small>${esc(kim)}</small>`:""}${esc(gunAd(k))}</span><b>${top>=1?fm(top):"çalışma yok"}</b></div>`+
+    L.map(x=>`<div class="dtr"><i style="background:${esc(x.c)}"></i><span>${esc(x.n)}${x.s?"<small> sürüyor</small>":""}</span><b>${fm(x.m)}</b><u><em style="width:${x.m/mx*100}%;background:${esc(x.c)}"></em></u></div>`).join("")+(alt?`<p>${esc(alt)}</p>`:"");
+}
+function gunAc(t){
+  const h=gunHtml(t.dataset.dk,t.dataset.du||"");if(!h){gunKapat();return}
+  const d=$("#dt");document.querySelectorAll(".dtsec").forEach(x=>{if(x!==t)x.classList.remove("dtsec")});t.classList.add("dtsec");
+  Object.assign(gunAcik,{k:t.dataset.dk,z:t.dataset.dz,u:t.dataset.du||""});
+  if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h}d.hidden=false;
+  const r=t.getBoundingClientRect(),w=d.offsetWidth,H=d.offsetHeight,vw=document.documentElement.clientWidth,x=Math.max(8,Math.min(vw-w-8,r.left+r.width/2-w/2)),up=r.top-H-10;
+  d.style.left=x+"px";d.style.top=(up>=8?up:Math.max(8,Math.min(innerHeight-H-8,r.bottom+10)))+"px";
+}
+function gunKapat(){if(!gunAcik.k)return;gunAcik.k="";$("#dt").hidden=true;document.querySelectorAll(".dtsec").forEach(x=>x.classList.remove("dtsec"))}
+const gunAyni=t=>t.dataset.dk===gunAcik.k&&t.dataset.dz===gunAcik.z&&(t.dataset.du||"")===gunAcik.u;
+function gunTaze(){if(!gunAcik.k)return;const t=[...document.querySelectorAll(`[data-dz="${gunAcik.z}"]`)].find(gunAyni);if(t&&t.getClientRects().length)gunAc(t);else gunKapat()}
+const gunEl=e=>e.target&&e.target.closest?e.target.closest("[data-dk]"):null;
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const t=gunEl(e);if(t)gunAc(t);else gunKapat()});
+document.documentElement.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")gunKapat()});
+document.addEventListener("click",e=>{const t=gunEl(e);if(!t)gunKapat();else if(e.pointerType!=="mouse"){if(gunAyni(t))gunKapat();else gunAc(t)}});
+document.addEventListener("focusin",e=>{const t=gunEl(e);if(t&&t.matches(":focus-visible"))gunAc(t)});
+document.addEventListener("focusout",e=>{if(gunEl(e))gunKapat()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")gunKapat()});
+addEventListener("scroll",gunKapat,{passive:true,capture:true});
+$("#shd").addEventListener("change",async()=>{const v=$("#shd").checked;if(!await saveCfg({shareD:v},v?"Derslerin de artık görünüyor":"Artık yalnızca sürelerin görünüyor"))$("#shd").checked=!v});
 function toast(t,fn){$("#tm").textContent=t;$("#tu").hidden=!fn;undo=fn||null;$("#toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$("#toast").hidden=true;undo=null},fn?7000:3500)}
 function err(e){toast(e&&e.code==="quota_exceeded"?"Kayıt alanı doldu, eski kayıtları silmen gerekiyor.":"Kaydedilemedi, tekrar dene.")}
 
@@ -1727,7 +1804,7 @@ function render(){
   $("#s3").textContent=st;$("#s4").textContent=S.length;
   $("#wh").textContent="Son 7 gün · "+fm(w);
   $("#week").innerHTML=ds.map(x=>{const pc=Object.entries(byDC[x.k]||{}).filter(e=>e[1]>0).sort((a,b)=>C.findIndex(c=>c.k===a[0])-C.findIndex(c=>c.k===b[0]));
-    return `<div class="col${x.k===today?" tdy":""}"><small>${x.m?fm(x.m):""}</small><div class="stk" style="height:${Math.max(3,x.m/mx*100)}%">${pc.map(([c,m])=>`<i style="flex:${m};background:${col(c)}"></i>`).join("")}</div></div>`}).join("")+`<div class="gline" style="bottom:${G/mx*100}%"><span>${fm(G)}</span></div>`;
+    return `<div class="col${x.k===today?" tdy":""}" data-dk="${x.k}" data-dz="w" tabindex="0" role="img" aria-label="${esc(gunAd(x.k))}: ${x.m?fm(x.m):"çalışma yok"}"><small>${x.m?fm(x.m):""}</small><div class="stk" style="height:${Math.max(3,x.m/mx*100)}%">${pc.map(([c,m])=>`<i style="flex:${m};background:${col(c)}"></i>`).join("")}</div></div>`}).join("")+`<div class="gline" style="bottom:${G/mx*100}%"><span>${fm(G)}</span></div>`;
   $("#days").innerHTML=ds.map(x=>`<span class="${x.k===today?"tdy":""}">${x.k===today?"Bugün":GUN[x.d.getDay()]}</span>`).join("");
   const from=range===7?ds[0].k:"";
   const pc={},pq={};S.forEach(x=>{if(x.day>=from){pc[x.course]=(pc[x.course]||0)+(+x.min||0);pq[x.course]=(pq[x.course]||0)+(+x.q||0)}});
@@ -1741,7 +1818,7 @@ function render(){
   opts();chips();
   $("#pre").innerHTML=[3,4,5,6].map(h=>`<button data-h="${h}" ${G===h*60?'aria-pressed="true" style="background:#fff;color:#000"':""}>${h} saat</button>`).join("");
   renderPri();renderTopics();renderHeat();
-  hist();
+  hist();gunTaze();
 }
 
 function hist(){
@@ -1977,7 +2054,7 @@ function renderHeat(){
     for(let d=0;d<7;d++){const dd=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+d),k=dk(dd);
       if(dd>now){h+=`<i style="visibility:hidden"></i>`;continue}
       const m=byDay[k]||0;if(m){tot+=m;days++}const l=!m?0:m<60?1:m<120?2:m<G?3:4;
-      h+=`<i class="${l?"l"+l:""}${k===today?" t":""}" title="${dd.getDate()} ${AY[dd.getMonth()]} ${GUN[dd.getDay()]}: ${m?fm(m):"çalışma yok"}"></i>`}
+      h+=`<i class="${l?"l"+l:""}${k===today?" t":""}" data-dk="${k}" data-dz="h"></i>`}
   }
   $("#hmg").innerHTML=h;$("#hmg").style.gridTemplateColumns=`repeat(${wks},minmax(12px,1fr))`;
   $("#hmh").textContent=days?"Çalışma takvimi · "+days+" günde "+fm(tot):"Çalışma takvimi";
@@ -2167,6 +2244,7 @@ function pubSync(){
   const now=new Date(),w=[];
   for(let i=6;i>=0;i--){const k=dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-i));w.push([k,S.filter(x=>x.day===k).reduce((a,x)=>a+(+x.min||0),0)])}
   const o={nick:CF&&CF.nick?String(CF.nick):"",day:dk(now),today:myToday(),week:w,goal:G,ws:monKey(),wk:weekMin(),q:todayQ(),run:T&&!kayitli(T)?{n:lab(T.course),c:col(T.course),start:T.start,pausedMs:T.pausedMs||0,pausedAt:T.pausedAt||0}:null};
+  if(CF&&CF.shareD){o.wd={};w.forEach(([k])=>{const L=Object.values(dersDk(k)).map(x=>({n:x.n,c:x.c,m:x.m}));if(L.length)o.wd[k]=L})}
   const key=JSON.stringify(o);if(key===lastPub)return;
   pubBusy=true;R.pub().set({...o,upd:Date.now()}).then(()=>{lastPub=key;pubBusy=false;pubSync()}).catch(()=>{pubBusy=false});
 }
@@ -2185,14 +2263,16 @@ function friends(){
   const wr=[...rows].sort((a,b)=>b.wk-a.wk);
   const ch=wr.length<2?"":(()=>{const l=wr[0],d=l.wk-wr[1].wk;return `<strong>${l.wk>0?esc(l.nm)+(l.me?" (sen)":"")+" bu hafta önde"+(d>0?", "+fm(d)+" farkla":""):"Bu hafta kimse çalışmaya başlamadı"}</strong><ol>${wr.map(r=>`<li>${esc(r.nm)}${r.me?" (sen)":""} · <b>${fm(r.wk)}</b></li>`).join("")}</ol><small>Hafta pazar gecesi bitiyor, ${left} gün kaldı.</small>`})();
   if($("#chal").innerHTML!==ch)$("#chal").innerHTML=ch;
-  $("#fr").innerHTML=rows.length?rows.map(r=>{
+  const fh=rows.length?rows.map(r=>{
     const st=r.run?(+r.run.pausedAt?"molada":"şu an "+esc(r.run.n)+" çalışıyor"):"şu an çalışmıyor";
-    const wk=r.week.slice(-7),wm=Math.max(60,...wk.map(x=>+x[1]||0));
+    const wk=son7(r),wm=Math.max(60,...wk.map(x=>x[1]));
     const wt=wk.reduce((a,x)=>a+(+x[1]||0),0);
     return `<div class="fp${r.me?" me":""}">${r.av&&/^(data:image\/|\/)/.test(r.av)?`<img src="${esc(r.av)}" alt="">`:`<span class="ini">${esc(r.nm.slice(0,1).toLocaleUpperCase("tr"))}</span>`}
       <span class="fn"><strong>${esc(r.nm)}${r.me?" (sen)":""}</strong><small class="${r.run&&!+r.run.pausedAt?"on":""}">${r.run&&!+r.run.pausedAt?`<i style="background:${esc(/^#[0-9a-f]{6}$/i.test(r.run.c)?r.run.c:"#ff5a36")}"></i>`:""}${st}</small></span>
       <span class="ft"><b>${fm(r.t)}</b><small>bugün</small></span>
-      <span class="fw" title="Son 7 gün: ${fm(wt)}">${wk.map(x=>`<i style="height:${Math.max(4,(+x[1]||0)/wm*100)}%"></i>`).join("")}</span><small class="fws">7 gün · ${fm(wt)}</small></div>`}).join(""):`<p class="empty">Uygulamayı paylaştığın kişiler kendi kayıtlarını tuttukça burada görünür.</p>`;
+      <span class="fw">${wk.map(x=>`<span class="fwd" data-dk="${x[0]}" data-dz="f" data-du="${esc(r.p.id)}" tabindex="0" role="img" aria-label="${esc(gunAd(x[0]))}: ${fm(x[1])}"><i style="height:${Math.max(6,Math.round(x[1]/wm*100))}%"></i></span>`).join("")}</span><small class="fws">7 gün · ${fm(wt)}</small></div>`}).join(""):`<p class="empty">Uygulamayı paylaştığın kişiler kendi kayıtlarını tuttukça burada görünür.</p>`;
+  if($("#fr").dataset.h!==fh){$("#fr").dataset.h=fh;$("#fr").innerHTML=fh}
+  gunTaze();
 }
 async function deskButtons(){
   if(!D)return;
@@ -2279,6 +2359,7 @@ $("#mpin").addEventListener("click",async()=>{if(!D)return;wpin=!wpin;try{localS
     EXS=d&&Array.isArray(d.exams)?d.exams.filter(x=>x&&x.c&&+x.t):[];
     G=d&&+d.goal>0?+d.goal:G;$("#gi").value=String(G/60);
     if(document.activeElement!==$("#nn"))$("#nn").value=d&&d.nick?String(d.nick):"";
+    $("#shd").checked=!!(d&&d.shareD);$("#shs").textContent=d&&d.shareD?"sürelerin ve derslerin görünür":"yalnızca süreler görünür";
     cfgExtra(d);fixSel();
   };
   let migrating=false;
