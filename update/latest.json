@@ -1,6 +1,6 @@
 {
-  "version": "2.12.1",
-  "bundle": "update/bundle-2.12.1.json",
-  "sha256": "4f06a2c27fc5b436bc1ded77e8a85372355728660e541851d6614679d5ce333e",
-  "notes": "Notlar: yakınlaştırma daha çabuk başlar, parmağı daha az gecikmeyle izler"
+  "version": "2.13.1",
+  "bundle": "update/bundle-2.13.1.json",
+  "sha256": "6298bb157a4eb27c8fd6b44a13b69872fca93fc8e4b2a8bc27a5923e45549eab",
+  "notes": "Notlar: PDF sınırı 150 MB ve 1000 sayfa oldu; çizim ve kaydırma daha akıcı"
 }
