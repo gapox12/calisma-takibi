@@ -1,6 +1,6 @@
 {
-  "version": "2.12.1",
-  "bundle": "update/bundle-2.12.1.json",
-  "sha256": "4f06a2c27fc5b436bc1ded77e8a85372355728660e541851d6614679d5ce333e",
-  "notes": "Notlar: yakınlaştırma daha çabuk başlar, parmağı daha az gecikmeyle izler"
+  "version": "2.13.0",
+  "bundle": "update/bundle-2.13.0.json",
+  "sha256": "00e4cf8f3f5724cac4ef944c8919e9b62184f02b7c57deac279f120502641a94",
+  "notes": "Notlarda kaydırırken ve yakınlaştırırken yaşanan anlık takılmalar giderildi"
 }
