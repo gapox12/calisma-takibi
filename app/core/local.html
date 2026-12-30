@@ -2791,7 +2791,7 @@ function put0(t){if(BR)t.x.transferFromImageBitmap(SC.transferToImageBitmap())}
 function mkL(z){const el=document.createElement("div");el.className="nly";nin.insertBefore(el,sv);return {el,z,m:new Map(),fr:[],ok:false}}
 function kill(l){if(!l)return;if(AN&&AN.el===l.el)halt();for(const c of [...[...l.m.values()].map(t=>t.c),...l.fr]){c.remove();if(pool.length<44)pool.push(c);else c.width=c.height=0}l.el.remove()}
 function free(l,t){t.c.style.transform="translate(-40000px,0)";l.fr.push(t.c)} // sayfadan çıkmaz, kenarda bekler: söküp takmak kaydırırken takılma yapıyordu
-function reset(){kill(old);kill(lay);old=lay=null;for(const o of OV.values()){o.el.remove();if(o.c)o.c.width=0}OV.clear();zA=false;if(ov)ov.hidden=true}
+function reset(){kill(old);kill(lay);old=lay=null;ovJ=null;for(const o of OV.values()){o.el.remove();if(o.c)o.c.width=0}OV.clear();zA=false;if(ov)ov.hidden=true}
 function relay(z){if(AN)halt();if(lay&&lay.ok){kill(old);old=lay}else kill(lay);lay=mkL(z);if(old)lay.el.style.opacity="0"}
 function fadeIn(l){if(l.fd)return;l.fd=true;const o=old,end=()=>{l.el.style.opacity="";if(old===o){kill(o);old=null;if(ov&&!zmg())ov.hidden=true}};l.el.style.opacity="1";if(RMN.matches||!l.el.animate){end();return}l.fa=l.el.animate([{opacity:0},{opacity:1}],{duration:190,easing:"ease-out"});l.fa.onfinish=end}
 function fadeEnd(){const l=lay;if(l&&l.fa&&l.fa.playState==="running")l.fa.finish();if(l&&l.fd&&old){kill(old);old=null}}
@@ -2802,10 +2802,16 @@ function ovShow(){if(!ov){ov=document.createElement("div");ov.id="nov";nin.inser
   for(const p of pgs){if(p.y>b||p.y+p.h<a)continue;use.add(p);let o=OV.get(p);if(!o){o={el:document.createElement("i")};OV.set(p,o);ov.appendChild(o.el)}const k=p.y+"/"+p.h+"/"+(p.pdf?"#fff":bg);if(o.k!==k){o.k=k;o.el.style.cssText=`top:${p.y}px;width:${W}px;height:${p.h}px;background:${p.pdf?"#fff":bg}`}}
   for(const [p,o] of OV)if(!pgs.includes(p)||!use.has(p)&&OV.size>12){o.el.remove();if(o.c)o.c.width=0;OV.delete(p)}ov.hidden=false}
 const ovV=p=>p.d+"/"+p.s.length+"/"+p.h+"/"+(p.bmp?1:0)+"/"+(cur.bg||"kk")+"/"+pgs.indexOf(p);
-function ovLater(ms){clearTimeout(ovT);ovT=setTimeout(()=>{if(!cur||!CW)return;if(act||ges||ine||old||performance.now()-lastPen<1100){ovLater(700);return}const m=CH*1.2/V.z,a=-V.y/V.z-m,b=(CH-V.y)/V.z+m,p=pgs.filter(p=>p.ok&&p.y<b&&p.y+p.h>a).sort((x,y)=>Math.abs(x.y+x.h/2-(a+b)/2)-Math.abs(y.y+y.h/2-(a+b)/2)).find(p=>{const o=OV.get(p);return !o||o.v!==ovV(p)});if(!p)return;ovDraw(p);ovLater(60)},ms||900)}
-function ovDraw(p){mrk("kopya");if(!ov||!OV.has(p)){ovShow();if(!zmg()&&!old)ov.hidden=true}const o=OV.get(p);if(!o)return;const w=Math.round(W*OZ),h=Math.round(p.h*OZ),bg=cur.bg||"kk",dk=dkp(p);if(!o.c){o.c=document.createElement("canvas");o.el.appendChild(o.c)}
-  const src=BR?new OffscreenCanvas(w,h):o.c;if(o.c.width!==w||o.c.height!==h){o.c.width=w;o.c.height=h}const c=src.getContext("2d",{alpha:false});if(p.pdf){c.fillStyle="#fff";c.fillRect(0,0,w,h);if(p.bmp)c.drawImage(p.bmp,0,0,w,h)}else{paper(c,bg,p.h,OZ,0,0,W,p.h);if(bg[0]==="m")pafta(c,bg,p,OZ,0,0,W,p.h)}
-  c.setTransform(OZ,0,0,OZ,0,0);c.lineCap=c.lineJoin="round";for(const k of [0,1,2])for(const s of p.s)if((s.k==="i"?0:s.k==="h"?1:2)===k)ink(c,s,dk);if(BR){if(!o.x)o.x=o.c.getContext("bitmaprenderer",{alpha:false});o.x.transferFromImageBitmap(src.transferToImageBitmap())}o.v=ovV(p)}
+let ovJ=null;const ovBz=()=>act||ges||ine||old||performance.now()-lastPen<900;
+// Kopya küçük dilimlerle çizilir (dilim en çok 3 ms), kalem ya da parmak değince bekler
+function ovLater(ms){clearTimeout(ovT);ovT=setTimeout(()=>{if(!cur||!CW)return;if(ovBz()){ovLater(600);return}
+  if(ovJ&&(ovJ.v!==ovV(ovJ.p)||OV.get(ovJ.p)!==ovJ.o))ovJ=null;if(ovJ){if(ovDraw())ovJ=null;ovLater(14);return}
+  const m=CH*1.2/V.z,a=-V.y/V.z-m,b=(CH-V.y)/V.z+m,p=pgs.filter(p=>p.ok&&p.y<b&&p.y+p.h>a).sort((x,y)=>Math.abs(x.y+x.h/2-(a+b)/2)-Math.abs(y.y+y.h/2-(a+b)/2)).find(p=>{const o=OV.get(p);return !o||o.v!==ovV(p)});if(!p)return;
+  if(!ov||!OV.has(p)){ovShow();if(!zmg()&&!old)ov.hidden=true}const o=OV.get(p);if(!o)return;const L=[];for(const k of [0,1,2])for(const s of p.s)if((s.k==="i"?0:s.k==="h"?1:2)===k)L.push(s);ovJ={p,o,v:ovV(p),L,i:-1};ovLater(14)},ms||900)}
+function ovDraw(){const {p,o,L}=ovJ,w=Math.round(W*OZ),h=Math.round(p.h*OZ),bg=cur.bg||"kk",dk=dkp(p),t0=performance.now();
+  if(ovJ.i<0){ovJ.i=0;ovJ.src=BR?new OffscreenCanvas(w,h):Object.assign(document.createElement("canvas"),{width:w,height:h});const c=ovJ.c=ovJ.src.getContext("2d",{alpha:false});if(p.pdf){c.fillStyle="#fff";c.fillRect(0,0,w,h);if(p.bmp)c.drawImage(p.bmp,0,0,w,h)}else{paper(c,bg,p.h,OZ,0,0,W,p.h);if(bg[0]==="m")pafta(c,bg,p,OZ,0,0,W,p.h)}c.setTransform(OZ,0,0,OZ,0,0);c.lineCap=c.lineJoin="round";return false}
+  while(ovJ.i<L.length){ink(ovJ.c,L[ovJ.i++],dk);if(performance.now()-t0>3)return false}
+  if(!o.c){o.c=document.createElement("canvas");o.el.appendChild(o.c)}if(o.c.width!==w||o.c.height!==h){o.c.width=w;o.c.height=h}if(BR){if(!o.x)o.x=o.c.getContext("bitmaprenderer",{alpha:false});o.x.transferFromImageBitmap(ovJ.src.transferToImageBitmap())}else o.c.getContext("2d").drawImage(ovJ.src,0,0);o.v=ovJ.v;return true}
 function at(l,i,j){const k=i+"_"+j;let t=l.m.get(k);if(!t){let c=l.fr.pop();if(!c){c=pool.pop();if(!c){c=document.createElement("canvas");c.width=c.height=TS+2}l.el.appendChild(c)}t={i,j,c,x:BR?c.getContext("bitmaprenderer",{alpha:false}):c.getContext("2d",{alpha:false}),d:true};c.style.transform=`translate(${i*TS}px,${j*TS}px)`;l.m.set(k,t)}return t}
 const pgT=(p,S)=>Math.round(p.y*S);
 function ras(l,t,r){ // karoyu ya da içindeki r bölgesini (piksel) çizer
@@ -3447,7 +3453,7 @@ function init(){
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&cur){diagSend();if(act)finish(true);pgs.forEach(p=>save(p));if(cur.m||cur.tp)metaW(cur,1)}});addEventListener("pagehide",()=>{for(const p of pgs)if(p.saved!==p.d)LS.s("b-"+p.id,{s:enc(p.s),at:Date.now()})});
   addEventListener("online",()=>pgs.forEach(p=>save(p)))}
 // ---- yeni sürüm: açık kalan sayfa eskimişse haber verir, tablet uygulamasında kendisi yeniler ----
-const BLD=29977672,VER="2.11.0";let vN=0;
+const BLD=29977699,VER="2.11.1";let vN=0;
 function verR(auto){const t=window.ctTab;if(cur)close();if(t&&t.reload){LS.s("vrt",vN);t.reload();return}if(auto)return;if(t)toast("Geri hareketini yap, açılan menüden Sayfayı yenile'ye bas");else{location.reload();setTimeout(()=>toast("Değişmediyse sayfayı tarayıcıdan yenile"),1500)}}
 function ver(){
   if(window.ctLocal||!db)return;const b=document.createElement("button");b.type="button";b.id="nvr";b.hidden=true;b.innerHTML="<span>Yeni sürüm hazır</span><b>Yenile</b>";document.body.appendChild(b);b.addEventListener("click",()=>verR());
