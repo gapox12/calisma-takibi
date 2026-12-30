@@ -1,6 +1,6 @@
 {
-  "version": "2.5.0",
-  "bundle": "update/bundle-2.5.0.json",
-  "sha256": "fdb2eb9cf286e48d470136ea94623f8545df65bc79fdd06a41316210555e4d43",
-  "notes": "Notlar sayfası: kalemle, parmakla ya da fareyle not al"
+  "version": "2.6.0",
+  "bundle": "update/bundle-2.6.0.json",
+  "sha256": "793566974080eb16484b00f12204cc230225cd4db45acd28a5c909ae59e19043",
+  "notes": "Notlar: daha hızlı kalem, bekleyince kusursuz şekil, = yazınca sonuç"
 }

@@ -38,3 +38,5 @@ Geri hareketi menüyü açar: sayfayı yenile, kullanım şeklini değiştir, ek
 Güncelleme yayınlamak için: `app/core` dosyalarını değiştir (sayfa değiştiyse `page/index.html`'i yenileyip `node tools/make-local.js` çalıştır), `version.json`'daki sürümü yükselt, `node tools/make-bundle.js "not"` çalıştır, commit ve push.
 
 Tablet uygulaması: `android/` klasörü (tek Java dosyası, Gradle gerekmez). `node tools/make-android.js` sayfaları `android/assets`'e kopyalar, `android/build.sh <kod> <sürüm>` APK'yı derleyip imzalar. Yeni APK çıkınca `update/android.json`'daki `versionCode` ve `versionName` yükseltilir; uygulama bunu görüp indirmeyi önerir. "Claude olmadan" sayfası ise `update/latest.json` ile kendiliğinden güncellenir. İmza anahtarı depoda durmaz.
+
+**Notlar:** kalemle yazı ve çizim. Çizip kalemi kaldırmadan bekleyince şekil düzelir; `=` yazınca elle yazılan işlem okunup sonucu yazılır. Rakamları tanıyan küçük model cihazda çalışır. Eğitim verisi: *Pen-Based Recognition of Handwritten Digits* (E. Alpaydin, F. Alimoglu, Boğaziçi Üniversitesi) ve *UJI Pen Characters v2* (UCI Machine Learning Repository, CC BY 4.0), işaretler ise üretilmiş çizimlerdir.
