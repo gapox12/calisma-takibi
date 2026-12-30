@@ -1,6 +1,6 @@
 {
-  "version": "2.7.1",
-  "bundle": "update/bundle-2.7.1.json",
-  "sha256": "74cb3055ebc4ff1a22242647ad1476f7a502ed10137b63ed68f81c392058300a",
-  "notes": "Notlar: yazı artık net, kaydırma akıcı"
+  "version": "2.7.2",
+  "bundle": "update/bundle-2.7.2.json",
+  "sha256": "14e157dbf43a77ffa777b6f2cb1c0095ba2efcf122aff571d12cc2e4644b3c74",
+  "notes": "Notlar: sin, cos, tan çok daha iyi okunuyor"
 }
