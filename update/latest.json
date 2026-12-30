@@ -1,6 +1,6 @@
 {
-  "version": "2.9.0",
-  "bundle": "update/bundle-2.9.0.json",
-  "sha256": "3f2872f7ec76415edaee5841d2573dd84ebfc7b432c2f51b00abc1999822aca2",
-  "notes": "Notlar: süzülerek kayan sayfa, yeni araç çubuğu, kement, yazı kutusu, şekiller, lazer, sekmeler"
+  "version": "2.9.1",
+  "bundle": "update/bundle-2.9.1.json",
+  "sha256": "7b243e65df080ab949447f4203eb45886bc1b9be9471499d03fe063ab3852414",
+  "notes": "Notlar: kaydırma titremiyor"
 }
