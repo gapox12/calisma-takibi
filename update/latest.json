@@ -1,6 +1,6 @@
 {
-  "version": "2.10.1",
-  "bundle": "update/bundle-2.10.1.json",
-  "sha256": "78bb80d8d8ad7af320ab3e70d8397309235e712396c0fd07006e7b9c74feaad9",
-  "notes": "Notlar: cetvelli yaylanan yakınlaştırma, bırakınca kaleme dönüş"
+  "version": "2.11.0",
+  "bundle": "update/bundle-2.11.0.json",
+  "sha256": "9f2c76e6c9ad512618030a20108fb3cf87ebb6dc834f35f32b114f94a28e6e3e",
+  "notes": "Notlar: yumuşak yakınlaştırma, takılmasız çizim"
 }
