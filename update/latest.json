@@ -1,6 +1,6 @@
 {
-  "version": "2.9.9",
-  "bundle": "update/bundle-2.9.9.json",
-  "sha256": "7df29d253c5057dea3a7bb777f0bb9fa315b5f80ea4c8d88fd672e7eb74e96c2",
-  "notes": "Notlar: araçlar arasında kaydırarak geçiş"
+  "version": "2.10.0",
+  "bundle": "update/bundle-2.10.0.json",
+  "sha256": "a930ef0946adb6ae4a404176b5ae900d26eb66dd058fe8b1667d47f196227aee",
+  "notes": "Tablete ana ekran widget'ı desteği"
 }

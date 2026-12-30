@@ -96,6 +96,7 @@ public class Main extends Activity {
     int retries, missing;
     Runnable retry;
     AlertDialog menu;
+    volatile String pend = ""; volatile long pendAt;   // widget düğmesinden gelen istek, sayfa alana kadar bekler
 
     int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics())); }
 
@@ -112,6 +113,7 @@ public class Main extends Activity {
         setContentView(root);
         insets(); bars();
         makeWeb(); makeOffline();
+        if (b == null) want(getIntent());
         go();
         watchNet();
         ui.postDelayed(watchdog, 10000);
@@ -140,6 +142,11 @@ public class Main extends Activity {
     }
     final Runnable hideBars = this::bars;
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) bars(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); want(i); }
+    void want(Intent i) {
+        String s = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ? null : i.getStringExtra("is");
+        if ("dur".equals(s) || "not".equals(s)) { pend = s; pendAt = System.currentTimeMillis(); i.removeExtra("is"); }
+    }
     @Override protected void onResume() { super.onResume(); resumed = true; keepOn(); }
     @Override protected void onPause() { super.onPause(); resumed = false; CookieManager.getInstance().flush(); }
     // sayfa arka planda da çalışır: doğa sesleri başka uygulamaya geçince kesilmez
@@ -364,6 +371,7 @@ public class Main extends Activity {
         } else if ("local".equals(mode)) { t.add("Claude ile kullan"); a.add(() -> setMode("claude")); }
         boolean on = prefs.getBoolean("acik", true);
         t.add(on ? "Sayaç çalışırken ekran: açık kalıyor" : "Sayaç çalışırken ekran: kapanabilir"); a.add(() -> { prefs.edit().putBoolean("acik", !on).apply(); keepOn(); toast(on ? "Ekran artık kendi süresinde kapanır" : "Sayaç çalışırken ekran açık kalacak"); });
+        if (Wdg.canPin(this)) { t.add("Ana ekrana widget ekle"); a.add(() -> { if (!Wdg.pin(this)) toast("Ana ekranda boş yere uzun basıp widget listesinden ekleyebilirsin"); }); }
         t.add("Güncellemeyi denetle"); a.add(() -> checkUpdate(true));
         t.add("Uygulamadan çık"); a.add(this::finishAndRemoveTask);
         menu = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Çalışma takibi " + version())
@@ -384,6 +392,17 @@ public class Main extends Activity {
     class Bridge {
         /** Her sayfa çağırabilir: yalnızca "sayaç çalışıyor mu" bilgisi, ekranı açık tutmak için. */
         @JavascriptInterface public void awake(boolean on) { ui.post(() -> { timerOn = on; keepOn(); }); }
+        /** Sayfanın yeni sürümü çıkmış: baştan yükle. */
+        @JavascriptInterface public void reload() { ui.post(() -> { if ("claude".equals(mode)) { retries = 0; go(); } }); }
+        /** Widget düğmesinden gelen istek: "dur" sayacı durdurur, sürdürür ya da başlatır; "not" notları açar. Bir kez verilir. */
+        @JavascriptInterface public String action() { String s = pend; if (s.isEmpty()) return s; pend = ""; return System.currentTimeMillis() - pendAt < 90000 ? s : ""; }
+        /** Ana ekran widget'ında görünecek özet. */
+        @JavascriptInterface public void widget(String s) {
+            if (s == null || s.length() > 8000) return;
+            try { new JSONObject(s); } catch (Exception e) { return; }
+            prefs.edit().putString("wd", s).putLong("wdAt", System.currentTimeMillis()).apply();
+            ui.post(() -> Wdg.all(getApplicationContext()));
+        }
         /** Not sayfası açıldı ya da kapandı. */
         @JavascriptInterface public void editor(boolean on) { ui.post(() -> Main.this.editor(on)); }
         @JavascriptInterface public String load(String t) {

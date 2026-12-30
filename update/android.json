@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
+  "versionCode": 3,
+  "versionName": "1.2.0",
   "url": "https://github.com/gapox12/calisma-takibi/raw/main/android/calisma-takibi.apk",
-  "notes": "Notlar'a PDF ekleyebilirsin. Geri hareketi açık notu kapatır."
+  "notes": "Ana ekran widget'ı geldi: bugünkü derslerin, canlı sayaç, hedefin ve en yakın sınavın. Sayfa yeni sürümü artık kendisi alıyor."
 }

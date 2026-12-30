@@ -1878,7 +1878,16 @@ function clock(){
 }
 // Tablet uygulaması: sayaç çalışırken ekran açık kalsın
 let tabA=null,nReady=false;
-function tabTick(){const a=!!(T&&!T.pausedAt)||nReady&&NT.on();if(a===tabA||!window.ctTab)return;tabA=a;try{window.ctTab.awake(a)}catch(e){}}
+// Tablet uygulamasındaki ana ekran widget'ı: özet gönderir, düğmelerinden gelen isteği yapar
+let wKey="",wAt=0;
+function wdgTick(){const t=window.ctTab;if(!t||!loaded||!cfgLoaded)return;
+  if(t.action){let a="";try{a=t.action()}catch(e){}if(a==="dur"&&!busy)T?pauseResume():startStop();else if(a==="not"&&!NT.isOpen())location.hash="#notlar"}
+  if(!t.widget)return;const now=Date.now();if(now-wAt<1200)return;const today=dk(new Date()),by={};let b=0;S.forEach(x=>{if(x.day===today){const m=+x.min||0;by[x.course]=(by[x.course]||0)+m;b+=m}});
+  const q=T&&!kayitli(T)&&dk(new Date(T.start))===today;if(q)by[T.course]=(by[T.course]||0)+el(T,now)/6e4;
+  const e=EXS.filter(e=>+e.t>now).sort((a,b)=>a.t-b.t)[0],o={d:today,b:Math.round(b),g:G,s:sel?lab(sel):"Ders",sc:sel?col(sel):"#8b93a7",l:Object.entries(by).filter(x=>x[1]>=.5).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,m])=>({n:lab(k).slice(0,40),c:col(k),m:Math.round(m)}))};
+  if(T)o.t={n:lab(T.course).slice(0,40),c:col(T.course),s:T.start+(T.pausedMs||0),p:T.pausedAt?Math.max(1,Math.round(el(T,now))):0,q:q?1:0};if(e)o.x={n:lab(e.c).slice(0,40),t:+e.t};
+  const k=JSON.stringify(o);if(k===wKey)return;wKey=k;wAt=now;try{t.widget(k)}catch(x){}}
+function tabTick(){if(nReady)wdgTick();const a=!!(T&&!T.pausedAt)||nReady&&NT.on();if(a===tabA||!window.ctTab)return;tabA=a;try{window.ctTab.awake(a)}catch(e){}}
 function tick(){
   tabTick();if(nReady)NT.tick();
   const now=Date.now(),today=dk(new Date());
@@ -3389,7 +3398,7 @@ function init(){
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&cur){diagSend();if(act)finish(true);pgs.forEach(p=>save(p));if(cur.m)metaW(cur)}});addEventListener("pagehide",()=>{for(const p of pgs)if(p.saved!==p.d)LS.s("b-"+p.id,{s:enc(p.s),at:Date.now()})});
   addEventListener("online",()=>pgs.forEach(p=>save(p)))}
 // ---- yeni sürüm: açık kalan sayfa eskimişse haber verir, tablet uygulamasında kendisi yeniler ----
-const BLD=29977514,VER="2.9.9";let vN=0;
+const BLD=29977538,VER="2.10.0";let vN=0;
 function verR(auto){const t=window.ctTab;if(cur)close();if(t&&t.reload){LS.s("vrt",vN);t.reload();return}if(auto)return;if(t)toast("Geri hareketini yap, açılan menüden Sayfayı yenile'ye bas");else{location.reload();setTimeout(()=>toast("Değişmediyse sayfayı tarayıcıdan yenile"),1500)}}
 function ver(){
   if(window.ctLocal||!db)return;const b=document.createElement("button");b.type="button";b.id="nvr";b.hidden=true;b.innerHTML="<span>Yeni sürüm hazır</span><b>Yenile</b>";document.body.appendChild(b);b.addEventListener("click",()=>verR());
