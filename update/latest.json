@@ -1,6 +1,6 @@
 {
-  "version": "2.9.3",
-  "bundle": "update/bundle-2.9.3.json",
-  "sha256": "90d203780eb5ab68e9f551d06f7be0b8e7142f24bf9a9a66c82229b8eed5ab4d",
-  "notes": "Notlar: kaydırırken arkada iş yapmaz, yeni sürüm uyarısı"
+  "version": "2.9.4",
+  "bundle": "update/bundle-2.9.4.json",
+  "sha256": "07e6b939c82edf178f2d14cc8f1d55f9c3a15ba53b57ba14353f05a172a1e0b3",
+  "notes": "Notlar: ekran kapanmaz, silgiden kaleme geçiş, yüzde altta, ince sayfa arası, saydam seçim, nottan süre durdurma"
 }
