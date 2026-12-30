@@ -1,6 +1,6 @@
 {
-  "version": "2.13.1",
-  "bundle": "update/bundle-2.13.1.json",
-  "sha256": "6298bb157a4eb27c8fd6b44a13b69872fca93fc8e4b2a8bc27a5923e45549eab",
-  "notes": "Notlar: PDF sınırı 150 MB ve 1000 sayfa oldu; çizim ve kaydırma daha akıcı"
+  "version": "2.14.0",
+  "bundle": "update/bundle-2.14.0.json",
+  "sha256": "6ecf304ac9fb524fb0483aeca0a9652bc580af40ca8320922c78d89428bb706c",
+  "notes": "Notlarda yeni araç çubuğu: gerçek kalem görünümlü araçlar, sürükleyince küçülen çubuk, şeffaf cam tasarım. Yana kaydırma daha akıcı."
 }
