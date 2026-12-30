@@ -1691,7 +1691,11 @@ function clock(){
   if(uiNow==="sivi"||document.documentElement.classList.contains("mini"))FD.forEach((f,i)=>setF(f,s[i]));
   uiClock(s,ms);
 }
+// Tablet uygulaması: sayaç çalışırken ekran açık kalsın
+let tabA=null;
+function tabTick(){const a=!!(T&&!T.pausedAt);if(a===tabA||!window.ctTab)return;tabA=a;try{window.ctTab.awake(a)}catch(e){}}
 function tick(){
+  tabTick();
   const now=Date.now(),today=dk(new Date());
   clock();
   let m=S.filter(x=>x.day===today).reduce((a,x)=>a+(+x.min||0),0);

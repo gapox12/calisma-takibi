@@ -1,6 +1,6 @@
-# Çalışma takibi (Windows)
+# Çalışma takibi (Windows, Android tablet ve telefon)
 
-## Kurulum
+## Windows kurulumu
 
 1. Bu sayfada **Kur.bat** dosyasına tıkla, sağ üstteki indirme düğmesiyle (⤓ "Download raw file") indir.
 2. İnen **Kur.bat**'a çift tıkla. Windows "Bilgisayarınız korundu" derse **Ek bilgi** → **Yine de çalıştır**.
@@ -16,6 +16,14 @@ Seçimi sonradan değiştirmek için üstteki müzik çubuğuna sağ tıkla. İk
 
 Program `%LOCALAPPDATA%\Calisma Takibi` klasörüne kurulur. Yeni sürümler program içinden kendiliğinden gelir: üstte **Güncelle** düğmesi çıkınca basman yeterli. Kur.bat'ı yeniden çalıştırmak da programı en son sürüme kurar; Claude girişin kayıtlı kalır.
 
+## Tablet ve telefon (Android, HarmonyOS 4)
+
+1. Tablette [calisma-takibi.apk](https://github.com/gapox12/calisma-takibi/raw/main/android/calisma-takibi.apk) dosyasını indir.
+2. İnen dosyaya dokun. "Bilinmeyen uygulama" uyarısında tarayıcıya izin ver ve **Yükle**'ye bas.
+3. İlk açılışta **Claude ile** ya da **Claude olmadan** seç. Claude girişinde Google düğmesi yerine e-posta kutusuna aynı adresi yaz.
+
+Geri hareketi menüyü açar: sayfayı yenile, kullanım şeklini değiştir, ekranın açık kalması, güncelleme. HarmonyOS NEXT (5 ve sonrası) APK çalıştırmaz.
+
 ## Nasıl çalışır
 Çalışma takibi uygulamasını kendi penceresinde açan küçük Windows programı. Üstte medya çubuğu var: şu an çalanın kapağı ve adı, önceki/oynat/sonraki düğmeleri ve sürüklenebilir ses çubuğu. Altında Claude'daki Çalışma takibi sayfası açılır.
 
@@ -28,3 +36,5 @@ Program `%LOCALAPPDATA%\Calisma Takibi` klasörüne kurulur. Yeni sürümler pro
 - `tools/make-bundle.js`: `app/core/version.json`'daki sürümle güncelleme paketini üretir.
 
 Güncelleme yayınlamak için: `app/core` dosyalarını değiştir (sayfa değiştiyse `page/index.html`'i yenileyip `node tools/make-local.js` çalıştır), `version.json`'daki sürümü yükselt, `node tools/make-bundle.js "not"` çalıştır, commit ve push.
+
+Tablet uygulaması: `android/` klasörü (tek Java dosyası, Gradle gerekmez). `node tools/make-android.js` sayfaları `android/assets`'e kopyalar, `android/build.sh <kod> <sürüm>` APK'yı derleyip imzalar. Yeni APK çıkınca `update/android.json`'daki `versionCode` ve `versionName` yükseltilir; uygulama bunu görüp indirmeyi önerir. "Claude olmadan" sayfası ise `update/latest.json` ile kendiliğinden güncellenir. İmza anahtarı depoda durmaz.
