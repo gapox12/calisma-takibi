@@ -1,6 +1,6 @@
 {
-  "version": "2.7.0",
-  "bundle": "update/bundle-2.7.0.json",
-  "sha256": "fec09e952cd5e7384a361816e9521c2c32a3b0e8af9a2a4b07d62d929504ffdf",
-  "notes": "Notlar: PDF üstüne yazma, beyaz sayfa, kaydırınca yeni sayfa, sin cos tan log"
+  "version": "2.7.1",
+  "bundle": "update/bundle-2.7.1.json",
+  "sha256": "74cb3055ebc4ff1a22242647ad1476f7a502ed10137b63ed68f81c392058300a",
+  "notes": "Notlar: yazı artık net, kaydırma akıcı"
 }
