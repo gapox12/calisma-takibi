@@ -12,6 +12,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -21,9 +22,11 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -32,6 +35,7 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -86,7 +90,9 @@ public class Main extends Activity {
     String mode;            // null, "claude", "local"
     String token;           // yalnızca programın kendi sayfaları bilir; kayıt dosyasına erişim bununla
     String clean = "";
-    boolean resumed, timerOn, sawLogin, failed;
+    boolean resumed, timerOn, sawLogin, failed, inEditor;
+    long escAt;
+    ValueCallback<Uri[]> picking;
     int retries, missing;
     Runnable retry;
     AlertDialog menu;
@@ -120,7 +126,7 @@ public class Main extends Activity {
                 Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 v.setPadding(i.left, i.top, i.right, i.bottom);
                 // klavye kapanınca sistem çubukları geri gelmesin
-                if (!in.isVisible(WindowInsets.Type.ime()) && in.isVisible(WindowInsets.Type.systemBars())) { ui.removeCallbacks(hideBars); ui.postDelayed(hideBars, 300); }
+                if (!in.isVisible(WindowInsets.Type.ime()) && picking == null && in.isVisible(WindowInsets.Type.systemBars())) { ui.removeCallbacks(hideBars); ui.postDelayed(hideBars, 300); }
                 return WindowInsets.CONSUMED;
             });
         } else root.setFitsSystemWindows(true);
@@ -128,8 +134,9 @@ public class Main extends Activity {
     @SuppressWarnings("deprecation") void bars() {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
-            if (c != null) { c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); c.hide(WindowInsets.Type.systemBars()); }
-        } else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+            if (c != null && picking != null) c.show(WindowInsets.Type.systemBars()); // the file picker is on top: hiding the bars now would make it restart again and again
+            else if (c != null) { c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); c.hide(WindowInsets.Type.systemBars()); }
+        } else getWindow().getDecorView().setSystemUiVisibility(picking != null ? View.SYSTEM_UI_FLAG_VISIBLE : View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
     }
     final Runnable hideBars = this::bars;
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) bars(); }
@@ -163,6 +170,20 @@ public class Main extends Activity {
         web.addJavascriptInterface(new Bridge(), "ctTab");
         web.setWebViewClient(new PageClient());
         web.setWebChromeClient(new WebChromeClient() {
+            // sayfadaki "PDF ekle": tabletin dosya seçicisini açar
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (picking != null) picking.onReceiveValue(null);
+                picking = cb; bars(); String type = "*/*";
+                if (p.getAcceptTypes() != null) for (String t : p.getAcceptTypes()) if (t != null && t.matches("[a-z]+/[A-Za-z0-9.+*-]+")) { type = t; break; }
+                Intent it = Intent.createChooser(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type), "Dosya seç");
+                // çubuklar yerine otursun, seçici ondan sonra açılsın
+                ui.postDelayed(() -> {
+                    if (picking != cb) return;
+                    try { startActivityForResult(it, 7); }
+                    catch (Exception e) { picking = null; cb.onReceiveValue(null); bars(); toast("Dosya seçici açılamadı"); }
+                }, 350);
+                return true;
+            }
             @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gesture, Message msg) {
                 if (!gesture) return false;
                 closePopup();
@@ -175,8 +196,14 @@ public class Main extends Activity {
         });
         root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
     }
+    @Override protected void onActivityResult(int q, int res, Intent d) {
+        super.onActivityResult(q, res, d);
+        if (q != 7 || picking == null) return;
+        ValueCallback<Uri[]> cb = picking; picking = null; bars();
+        cb.onReceiveValue(res == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null);
+    }
     void go() {
-        failed = false; missing = 0;
+        failed = false; missing = 0; editor(false);
         if (retry != null) { ui.removeCallbacks(retry); retry = null; }
         offline.setVisibility(View.GONE);
         loading.setVisibility("claude".equals(mode) ? View.VISIBLE : View.GONE);
@@ -307,9 +334,22 @@ public class Main extends Activity {
         }
     };
 
+    // ---- not açıkken: geri hareketi notu kapatır, kenardan kaydırma çizimi bölmez ----
+    void editor(boolean on) {
+        inEditor = on;
+        if (Build.VERSION.SDK_INT >= 29) web.setSystemGestureExclusionRects(on ? java.util.Collections.singletonList(new Rect(0, 0, 10000, 10000)) : new ArrayList<Rect>());
+    }
+
     // ---- geri tuşu: menü ----
     @SuppressWarnings("deprecation") @Override public void onBackPressed() {
         if (popup != null) { closePopup(); return; }
+        long now = SystemClock.uptimeMillis();
+        if (inEditor && now - escAt > 2000) {
+            escAt = now; web.requestFocus();
+            web.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE, 0));
+            web.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0));
+            return;
+        }
         String u = web.getUrl();
         if ("claude".equals(mode) && !failed && u != null && !u.contains("/artifact/") && web.canGoBack()) { web.goBack(); return; }
         showMenu();
@@ -344,6 +384,8 @@ public class Main extends Activity {
     class Bridge {
         /** Her sayfa çağırabilir: yalnızca "sayaç çalışıyor mu" bilgisi, ekranı açık tutmak için. */
         @JavascriptInterface public void awake(boolean on) { ui.post(() -> { timerOn = on; keepOn(); }); }
+        /** Not sayfası açıldı ya da kapandı. */
+        @JavascriptInterface public void editor(boolean on) { ui.post(() -> Main.this.editor(on)); }
         @JavascriptInterface public String load(String t) {
             if (!token.equals(t)) return "{}";
             synchronized (dataLock) { try { return new String(readAll(new FileInputStream(data())), "UTF-8"); } catch (Exception e) { return "{}"; } }
