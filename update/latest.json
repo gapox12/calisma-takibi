@@ -1,6 +1,6 @@
 {
-  "version": "2.9.4",
-  "bundle": "update/bundle-2.9.4.json",
-  "sha256": "07e6b939c82edf178f2d14cc8f1d55f9c3a15ba53b57ba14353f05a172a1e0b3",
-  "notes": "Notlar: ekran kapanmaz, silgiden kaleme geçiş, yüzde altta, ince sayfa arası, saydam seçim, nottan süre durdurma"
+  "version": "2.9.6",
+  "bundle": "update/bundle-2.9.6.json",
+  "sha256": "e290997989c5414bf3129f067f4b57d943aedc242920e70ab0d921d4e545bb3a",
+  "notes": "Notlar: basılı tutunca silgi, mavi teknik çizim kâğıdı, yay ok, yıldız"
 }
