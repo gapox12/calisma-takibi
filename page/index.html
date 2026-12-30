@@ -629,7 +629,7 @@ main.pad>.wrap{width:100%}
 .ng{position:relative;display:grid;grid-template-columns:44px 44px;place-items:center;gap:1px;flex:none}.ng+.ng{padding-top:5px;border-top:1px solid var(--n2)}
 .nt.hz{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:3px 7px;padding:4px 10px}.nt.hz .ng{display:flex;gap:2px}.nt.hz .ng+.ng{padding:0 0 0 7px;border-top:0;border-left:1px solid var(--n2)}#nte .hz .ngr{width:18px;height:40px}.hz .ngr i{width:4px;height:22px}
 #nte .nt.st{border-radius:0;border-width:0 0 1px;background:var(--h1);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 var(--g4),0 4px 16px #0003}
-.nt.dar.hz{flex-wrap:nowrap;justify-content:flex-start}
+.nt.dar.hz{flex-wrap:nowrap;justify-content:flex-start;touch-action:pan-x}
 #nte .nt .ni{width:42px;height:42px;min-height:42px;border-radius:50%}#nte .nt .ni svg{width:24px;height:24px}
 #nbl{position:absolute;left:0;top:0;border-radius:50%;background:var(--gl);border:1px solid var(--gb);box-sizing:border-box;box-shadow:inset 0 1px 1px var(--gi),0 3px 10px #0003;pointer-events:none}
 #nte .nto{position:relative;background:none!important;color:var(--nt)!important}#nte .nto svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}#nte .nto[aria-pressed=true] svg{transform:scale(1.08)}
@@ -3204,6 +3204,17 @@ function blob(now){const b=Q("#nbl"),a=Q(`#ntl [data-t="${tool}"]`)||Q('#ntl [da
   const dx=x-o[0],dy=y-o[1],v=Math.abs(dy)>Math.abs(dx),L=Math.min(.55,Math.hypot(dx,dy)/170),st=v?`scale(${1-L*.35},${1+L})`:`scale(${1+L},${1-L*.35})`;b.style.transform=`translate(${x}px,${y}px)`;
   b.animate([{transform:`translate(${o[0]}px,${o[1]}px) scale(1)`},{transform:`translate(${o[0]+dx*.55}px,${o[1]+dy*.55}px) ${st}`,offset:.4},{transform:`translate(${x+dx*.05}px,${y+dy*.05}px) ${v?"scale(1.06,.93)":"scale(.93,1.06)"}`,offset:.72},{transform:`translate(${x}px,${y}px) scale(1)`}],{duration:360,easing:"ease-out"})}
 
+// Araçların üstünde kaydırınca damla parmağı ya da kalemi izler, bırakıldığı araç seçilir
+let slT=-1e9;
+function slide(){const N=Q("#ntl"),B=Q("#nbl");let d=null;const all=()=>[...N.querySelectorAll("[data-t]")];
+  N.addEventListener("pointerdown",e=>{if(e.button>0||d||Q("#nbr").classList.contains("dar"))return;d={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,lx:e.clientX,ly:e.clientY,v:0,r:N.getBoundingClientRect()}});
+  N.addEventListener("pointermove",e=>{if(!d||d.id!==e.pointerId)return;if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)return;d.on=1;try{N.setPointerCapture(e.pointerId)}catch(x){}menu(false);pop(null);B.getAnimations&&B.getAnimations().forEach(a=>a.cancel());B.style.transition="none"}
+    e.preventDefault();const A=all(),x=e.clientX-d.r.left,y=e.clientY-d.r.top,w=A[0].offsetWidth,h=A[0].offsetHeight,X=A.map(a=>a.offsetLeft),Y=A.map(a=>a.offsetTop),px=hard(x-w/2,[Math.min(...X),Math.max(...X)]),py=hard(y-h/2,[Math.min(...Y),Math.max(...Y)]);
+    let n=null,m=1e9;A.forEach((a,i)=>{const k=Math.hypot(X[i]-px,Y[i]-py);if(k<m){m=k;n=a}});const dx=e.clientX-d.lx,dy=e.clientY-d.ly,dt=Math.max(4,e.timeStamp-d.t);d.v=d.v*.7+Math.hypot(dx,dy)/dt*.3;d.lx=e.clientX;d.ly=e.clientY;d.t=e.timeStamp;const s=Math.min(.22,d.v*.14),hz=Math.abs(dx)>=Math.abs(dy);
+    d.p=[px,py];B.style.transform=`translate(${px}px,${py}px) scale(${hz?1+s:1-s*.6},${hz?1-s*.6:1+s})`;if(n!==d.n){d.n=n;A.forEach(a=>a.setAttribute("aria-pressed",String(a===n)));try{navigator.vibrate&&navigator.vibrate(6)}catch(x){}}});
+  const end=e=>{if(!d||d.id!==e.pointerId)return;const q=d;d=null;if(!q.on)return;slT=performance.now();bl0=q.p;const t=e.type==="pointerup"&&q.n?q.n.dataset.t:tool;if(t!==tool){if(Sel)selEnd();if(Tx)txE();tool=t}tools();if(e.type!=="pointerup")return;if(t==="g")pop("g");if(t==="s")say2("Seçmek istediğinin etrafını çiz");if(t==="t")say2("Yazmak istediğin yere dokun")};
+  N.addEventListener("pointerup",end);N.addEventListener("pointercancel",end);N.addEventListener("click",e=>{if(performance.now()-slT<350){e.stopImmediatePropagation();e.preventDefault()}},true)}
+
 // ---- araç çubuğu: tutup sürükleyince dört kenardan birine yerleşir ----
 let BAR=LS.g("bar2",null);
 const box=()=>{const n=Q("#nte").getBoundingClientRect(),g=Q("#nsg").getBoundingClientRect();return {x:g.left-n.left,y:g.top-n.top,w:g.width,h:g.height}};
@@ -3322,7 +3333,7 @@ function init(){
   Q("#npdf").addEventListener("click",()=>pickPdf(false));Q("#npi").addEventListener("click",()=>pickPdf(true));Q("#npf").addEventListener("change",e=>addPdf(e.target.files&&e.target.files[0]));
   Q("#nflt").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){flt=b.dataset.f;list()}});
   Q("#nbk").addEventListener("click",close);Q("#npp").addEventListener("click",()=>go(pi-1));Q("#npx").addEventListener("click",()=>go(pi+1));Q("#npa").addEventListener("click",()=>{menu(false);addPage()});
-  Q("#ntl").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;const t=b.dataset.t;menu(false);if(t==="i"){pop(null);tool="i";tools();pickPic();return}if(t==="g"){tool=t;tools();pop("g");return}if(t===tool){if(sw[t])pop("w");return}pop(null);if(Sel)selEnd();if(Tx)txE();tool=t;tools();if(t==="s")say2("Seçmek istediğinin etrafını çiz");if(t==="t")say2("Yazmak istediğin yere dokun")});
+  slide();Q("#ntl").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;const t=b.dataset.t;menu(false);if(t==="i"){pop(null);tool="i";tools();pickPic();return}if(t==="g"){tool=t;tools();pop("g");return}if(t===tool){if(sw[t])pop("w");return}pop(null);if(Sel)selEnd();if(Tx)txE();tool=t;tools();if(t==="s")say2("Seçmek istediğinin etrafını çiz");if(t==="t")say2("Yazmak istediğin yere dokun")});
   Q("#ntm").addEventListener("click",timeB);Q("#ngp").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;shp=b.dataset.g;LS.s("shp",shp);tool="g";pop(null);tools()});Q("#ntx").addEventListener("input",txP);Q("#ntx").addEventListener("blur",()=>setTimeout(()=>{if(Tx&&document.activeElement!==Q("#ntx"))txE()},120));Q("#ntx").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")txE()});
   Q("#ntb").addEventListener("click",e=>{const k=e.target.closest("[data-k]"),o=e.target.closest("[data-o]");if(k)tabX(k.dataset.k);else if(o)tabGo(o.dataset.o)});Q("#nyn").addEventListener("click",()=>{if(!db||!U||!loaded)return;if(cur)close();create()});
   Q("#nlg").addEventListener("click",()=>{const f=Q("#nlf");f.value="";f.click()});Q("#nlf").addEventListener("change",e=>lgPut(e.target.files&&e.target.files[0]));Q("#nlx").addEventListener("click",()=>refL().delete().catch(()=>{}));Q("#nif").addEventListener("change",e=>addPic(e.target.files&&e.target.files[0]));document.addEventListener("paste",e=>{if(!cur||e.target===Q("#ntt"))return;const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();addPic(f)}});
@@ -3343,7 +3354,7 @@ function init(){
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&cur){diagSend();if(act)finish(true);pgs.forEach(p=>save(p));if(cur.m)metaW(cur)}});addEventListener("pagehide",()=>{for(const p of pgs)if(p.saved!==p.d)LS.s("b-"+p.id,{s:enc(p.s),at:Date.now()})});
   addEventListener("online",()=>pgs.forEach(p=>save(p)))}
 // ---- yeni sürüm: açık kalan sayfa eskimişse haber verir, tablet uygulamasında kendisi yeniler ----
-const BLD=29977500,VER="2.9.8";let vN=0;
+const BLD=29977514,VER="2.9.9";let vN=0;
 function verR(auto){const t=window.ctTab;if(cur)close();if(t&&t.reload){LS.s("vrt",vN);t.reload();return}if(auto)return;if(t)toast("Geri hareketini yap, açılan menüden Sayfayı yenile'ye bas");else{location.reload();setTimeout(()=>toast("Değişmediyse sayfayı tarayıcıdan yenile"),1500)}}
 function ver(){
   if(window.ctLocal||!db)return;const b=document.createElement("button");b.type="button";b.id="nvr";b.hidden=true;b.innerHTML="<span>Yeni sürüm hazır</span><b>Yenile</b>";document.body.appendChild(b);b.addEventListener("click",()=>verR());

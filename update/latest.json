@@ -1,6 +1,6 @@
 {
-  "version": "2.9.8",
-  "bundle": "update/bundle-2.9.8.json",
-  "sha256": "d9aa2d59682b4a006d7e864c7af81a371cb5abb7b9c19d96e4e103e16cd9c4bf",
-  "notes": "Notlar: logo araç çubuğunun solunda"
+  "version": "2.9.9",
+  "bundle": "update/bundle-2.9.9.json",
+  "sha256": "7df29d253c5057dea3a7bb777f0bb9fa315b5f80ea4c8d88fd672e7eb74e96c2",
+  "notes": "Notlar: araçlar arasında kaydırarak geçiş"
 }
