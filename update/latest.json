@@ -1,6 +1,6 @@
 {
-  "version": "2.4.2",
-  "bundle": "update/bundle-2.4.2.json",
-  "sha256": "6a1ac74c3157ef5fefdc6c438f3927f0cc0146b86d0c5b28cfbf8b0b8be3ecdb",
-  "notes": "Grafikte günün üzerine gelince o günün tarihi ve ders ders süreler"
+  "version": "2.5.0",
+  "bundle": "update/bundle-2.5.0.json",
+  "sha256": "fdb2eb9cf286e48d470136ea94623f8545df65bc79fdd06a41316210555e4d43",
+  "notes": "Notlar sayfası: kalemle, parmakla ya da fareyle not al"
 }
