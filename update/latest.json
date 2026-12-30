@@ -1,6 +1,6 @@
 {
-  "version": "2.10.0",
-  "bundle": "update/bundle-2.10.0.json",
-  "sha256": "a930ef0946adb6ae4a404176b5ae900d26eb66dd058fe8b1667d47f196227aee",
-  "notes": "Tablete ana ekran widget'ı desteği"
+  "version": "2.10.1",
+  "bundle": "update/bundle-2.10.1.json",
+  "sha256": "78bb80d8d8ad7af320ab3e70d8397309235e712396c0fd07006e7b9c74feaad9",
+  "notes": "Notlar: cetvelli yaylanan yakınlaştırma, bırakınca kaleme dönüş"
 }
