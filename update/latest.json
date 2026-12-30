@@ -1,6 +1,6 @@
 {
-  "version": "2.9.7",
-  "bundle": "update/bundle-2.9.7.json",
-  "sha256": "bbe0ce7c67ceab7cf38b2f6563a458ef90bca9dd687b37700529f36d915eed02",
-  "notes": "Notlar: her türlü yay ok, düz renkler, mavi sayfaya logo"
+  "version": "2.9.8",
+  "bundle": "update/bundle-2.9.8.json",
+  "sha256": "d9aa2d59682b4a006d7e864c7af81a371cb5abb7b9c19d96e4e103e16cd9c4bf",
+  "notes": "Notlar: logo araç çubuğunun solunda"
 }
