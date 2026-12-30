@@ -1,6 +1,6 @@
 {
-  "version": "2.8.0",
-  "bundle": "update/bundle-2.8.0.json",
-  "sha256": "217b73615be7a217211336b5d19832493f1e02c6bd4457442a45b6b3b914622a",
-  "notes": "Notlar: liquid araç çubuğu, bütün renkler, 2 yeni kalem, kesikli çizgi, fotoğraf, akışkan kaydırma"
+  "version": "2.9.0",
+  "bundle": "update/bundle-2.9.0.json",
+  "sha256": "3f2872f7ec76415edaee5841d2573dd84ebfc7b432c2f51b00abc1999822aca2",
+  "notes": "Notlar: süzülerek kayan sayfa, yeni araç çubuğu, kement, yazı kutusu, şekiller, lazer, sekmeler"
 }
