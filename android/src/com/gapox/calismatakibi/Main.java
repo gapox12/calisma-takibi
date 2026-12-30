@@ -141,7 +141,7 @@ public class Main extends Activity {
         } else getWindow().getDecorView().setSystemUiVisibility(picking != null ? View.SYSTEM_UI_FLAG_VISIBLE : View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
     }
     final Runnable hideBars = this::bars;
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) bars(); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { bars(); hizli(); } }
     /** Ekranı aynı çözünürlükteki en yüksek yenileme hızında tutar (ör. 120 Hz), sayfa hep o hızda çizilir. */
     void hizli() {
         try {
@@ -151,7 +151,23 @@ public class Main extends Activity {
             WindowManager.LayoutParams l = getWindow().getAttributes();
             if (l.preferredDisplayModeId != b.getModeId()) { l.preferredDisplayModeId = b.getModeId(); l.preferredRefreshRate = b.getRefreshRate(); getWindow().setAttributes(l); }
         } catch (Exception e) { }
+        ui.removeCallbacks(oyla); ui.postDelayed(oyla, 400); ui.postDelayed(oyla, 2500);
     }
+    /** Pencerenin kendi yüzeyine de en yüksek hızı ister: bazı tabletler yalnızca bunu dinler, durunca 60'a iner. */
+    final Runnable oyla = this::oyver;
+    void oyver() {
+        if (Build.VERSION.SDK_INT < 30 || enHz < 61 || !resumed) return;
+        try {
+            Object vr = View.class.getMethod("getViewRootImpl").invoke(getWindow().getDecorView());
+            java.lang.reflect.Field f = vr.getClass().getDeclaredField("mSurface"); f.setAccessible(true);
+            android.view.Surface s = (android.view.Surface) f.get(vr);
+            if (s == null || !s.isValid()) { oy = "yok"; return; }
+            if (Build.VERSION.SDK_INT >= 31) s.setFrameRate(enHz, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, android.view.Surface.CHANGE_FRAME_RATE_ALWAYS);
+            else s.setFrameRate(enHz, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+            oy = "tamam";
+        } catch (Throwable e) { oy = e.getClass().getSimpleName(); }
+    }
+    volatile String oy = "";
     volatile int enHz;
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); want(i); }
     void want(Intent i) {
@@ -416,6 +432,10 @@ public class Main extends Activity {
         }
         /** Ekranın şimdiki ve en yüksek yenileme hızı, ör. "120/120". */
         @JavascriptInterface public String hz() { try { return Math.round(getWindowManager().getDefaultDisplay().getRefreshRate()) + "/" + enHz; } catch (Exception e) { return ""; } }
+        /** İstek ulaştı mı: "tamam" ya da hatanın adı. */
+        @JavascriptInterface public String oy() { return oy; }
+        /** Tabletin ekran ayarlarını açar. */
+        @JavascriptInterface public void ekran() { ui.post(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS)); } catch (Exception e) { } }); }
         /** Not sayfası açıldı ya da kapandı. */
         @JavascriptInterface public void editor(boolean on) { ui.post(() -> Main.this.editor(on)); }
         @JavascriptInterface public String load(String t) {

@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.2.1",
+  "versionCode": 5,
+  "versionName": "1.2.2",
   "url": "https://github.com/gapox12/calisma-takibi/raw/main/android/calisma-takibi.apk",
-  "notes": "Ekran artık hep en yüksek hızda (120 Hz) çalışır. 1.2 ile gelen ana ekran widget'ı da içinde."
+  "notes": "Ekranı 120 Hz'de tutmak için ikinci bir yol dener. ⋯ menüsünden tabletin ekran hızı ayarı açılabilir."
 }

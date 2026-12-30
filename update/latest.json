@@ -1,6 +1,6 @@
 {
-  "version": "2.12.0",
-  "bundle": "update/bundle-2.12.0.json",
-  "sha256": "84b536ca1b098810b045aed405bf110f45532e95f8a551e675d78269b2094573",
-  "notes": "Notlarda anlık fps ve gecikme göstergesi (⋯ menüsünden açılır)"
+  "version": "2.12.1",
+  "bundle": "update/bundle-2.12.1.json",
+  "sha256": "4f06a2c27fc5b436bc1ded77e8a85372355728660e541851d6614679d5ce333e",
+  "notes": "Notlar: yakınlaştırma daha çabuk başlar, parmağı daha az gecikmeyle izler"
 }
