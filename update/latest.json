@@ -1,6 +1,6 @@
 {
-  "version": "2.11.1",
-  "bundle": "update/bundle-2.11.1.json",
-  "sha256": "4bbfcd394d149546042867543fb2376c5ce9e8dd7cf15fe0ca6ca459fb0f7240",
-  "notes": "Yakınlaştırma yumuşadı: parmağı akarak izler, bırakınca netleşir. Yazarken arka plan işleri bekler."
+  "version": "2.12.0",
+  "bundle": "update/bundle-2.12.0.json",
+  "sha256": "84b536ca1b098810b045aed405bf110f45532e95f8a551e675d78269b2094573",
+  "notes": "Notlarda anlık fps ve gecikme göstergesi (⋯ menüsünden açılır)"
 }

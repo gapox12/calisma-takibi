@@ -474,6 +474,7 @@ input,select{min-height:46px;border:1px solid var(--line);border-radius:14px;pad
     <button type="button" id="nyn" class="ni" aria-label="Yeni not"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <span class="nsp"></span>
     <span id="nst" role="status"></span>
+    <div id="nfp" hidden aria-hidden="true"><b id="nfa" class="num">–</b><s>fps</s><span id="nfg"><b id="nfb" class="num">–</b><s>ms</s></span><i><u id="nfu"></u></i></div>
     <button type="button" id="ntm"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.500v13l11-6.500z"/><path class="pa" d="M8 5.500h3v13H8zM14 5.500h3v13h-3z"/></svg><span class="num"></span></button>
     <div class="npg"><button type="button" id="npp" class="ni" aria-label="Önceki sayfa"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span id="npn" class="num"></span><button type="button" id="npx" class="ni" aria-label="Sonraki sayfa"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <button type="button" id="nth" class="ni"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg></button>
@@ -538,6 +539,7 @@ input,select{min-height:46px;border:1px solid var(--line);border-radius:14px;pad
     <label class="shr"><input type="checkbox" id="nfi"> Parmakla da çizilsin</label>
     <label class="shr"><input type="checkbox" id="nsk"> Çizip bekleyince şekli düzelt</label>
     <label class="shr"><input type="checkbox" id="nca"> = yazınca sonucu yaz</label>
+    <label class="shr"><input type="checkbox" id="nfh"> Fps ve gecikmeyi göster</label>
     <h3>Sayfa</h3>
     <div class="nrow"><button type="button" id="npa">Sayfa ekle</button><button type="button" id="npi">PDF ekle</button></div>
     <div class="nrow"><button type="button" id="nfz">Sayfayı ekrana sığdır</button></div>
@@ -718,6 +720,10 @@ main.pad>.wrap{width:100%}
 #nmn .shr{margin:4px 0 0;color:var(--nt)}
 @media(max-width:899px){#nst{display:none}#nst.er{display:block}}
 @media(max-width:620px){#ntm span{display:none}#nte #ntm{padding:0 9px}.nh{padding:0 4px;gap:0}#nte .nh .ni{width:38px}#nte .npg{display:none}.ntab.on{min-width:110px}}
+#nfp{--fc:#38c172;position:relative;display:flex;align-items:center;flex:none;width:142px;height:38px;border:1px solid var(--gb);border-radius:19px;background:var(--gl);color:var(--nt);font-size:12px;pointer-events:none;overflow:hidden;contain:strict}#nfp[hidden]{display:none}
+#nte #nfp b{display:inline-block;font-size:14px;font-weight:500;line-height:1;text-align:right}#nfp{padding-left:2px}#nte #nfp #nfa{width:39px}#nte #nfp #nfb{width:30px}#nfp s{margin-left:4px;text-decoration:none;opacity:.7}#nfg{margin-left:6px;transition:opacity .3s}#nfp i{position:absolute;left:14px;right:14px;bottom:4px;height:2px;border-radius:1px;background:var(--g4);overflow:hidden}#nfu{display:block;height:100%;background:var(--fc);transform-origin:0 50%;transition:transform .35s ease-out}#nfp.or{--fc:#f0a020}#nfp.ko{--fc:#f2453d}
+#nte[data-p=m] #nfp,#nte[data-p=m] #nfp i{border-radius:0}
+@media(max-width:760px){#nfp{position:absolute;left:10px;bottom:calc(92px + env(safe-area-inset-bottom));background:var(--h0)}}
 </style>
 <style>
 #dr{align-items:center}#dr #cut,#dr #drop{font-size:14.5px;min-height:40px;margin:0;padding:0 14px}
@@ -2926,10 +2932,18 @@ const DG={n:0,f:[],g:[],e:0,co:0,d:0,dn:0,lag:0,lt:0,ltn:0,t:0,tm:0,tn:0};
 const slow=()=>{const a=DG.g.slice(-120);if(a.length<110||DG.nb)return;const q=[...a].sort((x,y)=>x-y),lo=[...DG.g].sort((x,y)=>x-y)[Math.floor(DG.g.length*.1)];if(q[60]>lo*1.45||q[108]>lo*1.9){DG.nb=1;LS.s("nb",1);Q("#nte").classList.add("nb")}}; // cam bulanıklığı kareyi düşürüyorsa sade cama geç
 const CT={r:0,a:0,p:0,s:0,m:0,e:0}; // kare içinde yapılan işler: karo, yeni sayfa, sayfa bağlantısı, kayıt, işlem okuma, dokunma bildirimi
 const gF=t=>{if(DG.gt&&t-DG.gt<400){const d=t-DG.gt;DG.g.push(d);if(DG.g.length>600)DG.g.shift();(DG.ev=DG.ev||[]).push(CT.e);if(DG.ev.length>240)DG.ev.shift();if(d>19){(DG.kt=DG.kt||[]).push(`${Math.round(d)}:${AN?"s":ges?"p":"g"}${CT.r}/${CT.a}/${CT.p}/${CT.s}/${CT.m}`);if(DG.kt.length>40)DG.kt.shift()}}DG.gt=t;for(const k in CT)CT[k]=0};let sent=0,kdT=-1e9;
+// Üstteki hız göstergesi: son yarım saniyedeki kare sayısı ve dokunuştan çizime geçen süre
+let FPO=LS.g("fps",!!window.ctTab||/; wv\)/.test(navigator.userAgent));const FM={r:0,t:0,n:0,p:0,ref:60,L:[],at:-1e9,a:"",b:""};
+const lagA=v=>{if(FM.r&&v>=0&&v<500)FM.L.push(v)};
+function fpF(t){
+  FM.r=requestAnimationFrame(fpF);if(!FM.t||t-FM.p>1000){FM.t=FM.p=t;FM.n=0;return}FM.p=t;FM.n++;const d=t-FM.t;if(d<500)return;
+  const f=Math.round(FM.n*1000/d);FM.t=t;FM.n=0;FM.ref=Math.max(FM.ref,Math.min(f,240));const e=Q("#nfp"),k=Math.min(1,f/FM.ref),A=String(f);if(A!==FM.a){FM.a=A;Q("#nfa").textContent=A;Q("#nfu").style.transform=`scaleX(${k})`;e.className=k>.9?"":k>.7?"or":"ko"}
+  if(FM.L.length){const B=String(Math.round(FM.L.reduce((x,y)=>x+y,0)/FM.L.length));FM.L=[];FM.at=t;if(B!==FM.b){FM.b=B;Q("#nfb").textContent=B}}const o=t-FM.at>1500?".5":"1",g=Q("#nfg");if(g.style.opacity!==o)g.style.opacity=o}
+function fpS(){const on=FPO&&!!cur;Q("#nfp").hidden=!on;if(on&&!FM.r){FM.t=0;FM.at=-1e9;FM.r=requestAnimationFrame(fpF)}if(!on&&FM.r){cancelAnimationFrame(FM.r);FM.r=0;FM.L=[]}}
 function kdSend(){const n=performance.now();if(DG.g.length<60||n-kdT<9000||n-lastPen<1200)return;kdT=n;diagSend()}
 const MRK=[],mrk=n=>{MRK.push([n,performance.now()]);if(MRK.length>30)MRK.shift()};
 try{new PerformanceObserver(l=>{if(cur)for(const x of l.getEntries()){DG.lt+=x.duration;DG.ltn++;(DG.lk=DG.lk||[]).push(Math.round(x.duration)+":"+(MRK.filter(m=>m[1]<x.startTime+x.duration&&m[1]>x.startTime-40).map(m=>m[0]).join("+")||"?")+(ges?"/k":AN||ine?"/s":act?"/y":""));if(DG.lk.length>24)DG.lk.shift()}}).observe({entryTypes:["longtask"]})}catch(e){}
-function diag(a,t0){const n=performance.now();if(a.lf)a.fr.push(t0-a.lf);a.lf=t0;DG.d+=n-t0;DG.dn++}
+function diag(a,t0){const n=performance.now();if(a.lf)a.fr.push(t0-a.lf);a.lf=t0;DG.d+=n-t0;DG.dn++;if(a.et){lagA(n-a.et);a.et=0}}
 function diagEnd(a){
   if(!a.fr||a.fr.length<8)return;DG.n++;const q=[...a.fr].sort((x,y)=>x-y),m=q[q.length>>1];DG.f.push(m);if(DG.f.length>60)DG.f.shift()}
 function diagSend(){if(DG.n<5&&DG.g.length<40||window.ctLocal||!db||!U||sent>14)return;sent++;const G=[...DG.g].sort((x,y)=>x-y),q=[...DG.f].sort((x,y)=>x-y),r=x=>Math.round(x*10)/10;
@@ -3086,7 +3100,7 @@ let tapT=0,tapX=0,tapY=0;
 function gesPush(e){if(!ges)return;const a=[...tp.values()],c=cen(a),R=ges.rw,l=R[R.length-1],q=[e.timeStamp,c[0],c[1],dist(a)];CT.e++;if(l&&q[0]-l[0]<2)R[R.length-1]=q;else R.push(q);if(R.length>40)R.shift();if(!ges.on){ges.on=1;ges.fr=0;requestAnimationFrame(gesRun)}}
 function gesAt(R,t){const n=R.length,b=R[n-1];if(n<2)return b;for(let i=n-1;i>0;i--)if(t>=R[i-1][0]&&t<=R[i][0]){const a=R[i-1],c=R[i],k=(t-a[0])/((c[0]-a[0])||1);return a.map((v,j)=>v+(c[j]-v)*k)}
   if(t<R[0][0])return R[0];let m=n-2;while(m>0&&b[0]-R[m][0]<9)m--;const a=R[m],d=b[0]-a[0],x=t-b[0];if(d<=0||d>60||x>64)return b;const k=Math.min(x,22,d)/d;return b.map((v,j)=>v+(v-a[j])*k)}
-function gesRun(n){const g=ges;if(!g||!g.on)return;const R=g.rw,l=R[R.length-1];if(!l||n-l[0]>160){g.on=0;if(l)gesMove([l[1],l[2]],l[3],n);if(l&&g.zo){if(!g.cv){g.on=1;requestAnimationFrame(gesRun)}else zmS()}return}const ag=n-l[0];g.ag.push(ag);if(g.ag.length>8)g.ag.shift();const mi=Math.max(0,Math.min(...g.ag))+3;g.la=g.la===undefined?mi:g.la+(mi-g.la)*.25;const q=gesAt(R,n-g.la); // la: bildirimin ekrana varma gecikmesi
+function gesRun(n){const g=ges;if(!g||!g.on)return;const R=g.rw,l=R[R.length-1];if(!l||n-l[0]>160){g.on=0;if(l)gesMove([l[1],l[2]],l[3],n);if(l&&g.zo){if(!g.cv){g.on=1;requestAnimationFrame(gesRun)}else zmS()}return}const ag=n-l[0];g.ag.push(ag);if(g.ag.length>8)g.ag.shift();const mi=Math.max(0,Math.min(...g.ag))+3;g.la=g.la===undefined?mi:g.la+(mi-g.la)*.25;const q=gesAt(R,n-g.la);lagA(performance.now()-n+g.la); // la: bildirimin ekrana varma gecikmesi
   gesMove([q[1],q[2]],q[3],n);requestAnimationFrame(gesRun)}
 // Yakınlaşma parmağa yapışmaz, onu yumuşakça izler: titreme süzülür, hareket akar
 const zR=z=>{const m=minZ(),M=maxZ();return z<m?m*Math.max(.62,Math.pow(z/m,.4)):z>M?M*Math.min(1.22,Math.pow(z/M,.26)):z};
@@ -3168,7 +3182,7 @@ function move(e){
     if(act.sx!==undefined){act.ev=e;if(Math.hypot(e.clientX-act.sx,e.clientY-act.sy)>7){act.sx=undefined;clearTimeout(hT)}}
     if(act.t==="e"){for(const q of a){const [x,y]=P(q,act.g);rub(act.x,act.y,x,y)}}
     else if(act.sh)shMove(e);
-    else{for(const q of a)add(q);if((act.t==="p"||act.t==="h")&&SHO&&act.sx===undefined&&(act.hx===undefined||Math.hypot(e.clientX-act.hx,e.clientY-act.hy)>4.5)){act.hx=e.clientX;act.hy=e.clientY;clearTimeout(hT);hT=setTimeout(toShape,480)}DG.e++;DG.co+=a.length;DG.lag+=Math.max(0,performance.now()-e.timeStamp)}
+    else{for(const q of a)add(q);if((act.t==="p"||act.t==="h")&&SHO&&act.sx===undefined&&(act.hx===undefined||Math.hypot(e.clientX-act.hx,e.clientY-act.hy)>4.5)){act.hx=e.clientX;act.hy=e.clientY;clearTimeout(hT);hT=setTimeout(toShape,480)}DG.e++;DG.co+=a.length;DG.lag+=Math.max(0,performance.now()-e.timeStamp);act.et=e.timeStamp}
     live1();return}
   const t=tp.get(e.pointerId);if(t){t.x=e.clientX;t.y=e.clientY;if(ges)gesPush(e)}}
 function up(e){
@@ -3239,7 +3253,7 @@ function show(note,fresh){
   scr=scrollY;Q("#nte").hidden=false;document.documentElement.classList.add("noting");
   const o=act0().map(x=>[x.k,x.n]);if(cur.course&&!o.some(x=>x[0]===cur.course))o.unshift([cur.course,lab(cur.course)]);
   Q("#ntc").innerHTML=o.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");Q("#ntc").value=cur.course||"";Q("#ntt").value=cur.title||"";cur.im=Array.isArray(cur.im)?cur.im:[];menuUI();menu(false);pop(null);tools();tabs();
-  size(true);tools();label();tickN();lastD=performance.now(),shell(true)}
+  size(true);tools();label();tickN();lastD=performance.now(),shell(true);fpS()}
 const act0=()=>C.filter(x=>!x.h);
 const shell=on=>{try{window.ctTab&&window.ctTab.editor&&window.ctTab.editor(on)}catch(e){}};
 function fresh(title,x){const c=T?T.course:(flt||sel||(act0()[0]||{}).k||""),d=new Date(),tn=T&&T.tp?tname(c,T.tp):"";return {id:nid(),title:title||(tn||lab(c))+" · "+d.getDate()+" "+AY[d.getMonth()],course:c,at:Date.now(),pages:[nid()],bg:LS.g("bg","kk"),th:"",nw:1,...x}}
@@ -3250,7 +3264,7 @@ function close(){
   if(c.nw&&!c.tt&&!c.gone&&pgs.length===1&&!pgs[0].pdf&&!pgs[0].d){c.gone=true;refN().doc(c.id).delete().catch(()=>{});if(L)L=L.filter(x=>x.id!==c.id)} // hiç yazılmamış yeni not saklanmaz
   let un=false;for(const p of pgs){if(p.sub){p.sub();p.sub=null}clearTimeout(p.sT);if(p.saved!==p.d){un=true;save(p)}}
   clearTimeout(metaT);metaT=0;if(c.m||un||c.tp)metaW(c,1);diagSend();cur=null;pgs=[];halt();reset();pool=[];sv.width=fv.width=0;PIC.clear();clearTimeout(shT);clearTimeout(ovT);shell(false);setTimeout(()=>{if(rndP){rndP=false;render()}},80);
-  Q("#nte").hidden=true;document.documentElement.classList.remove("noting");if(L&&!c.gone){const i=L.findIndex(x=>x.id===c.id);if(i<0)L.push(c);else L[i]={...L[i],...c}}list();scrollTo(0,scr);const b=!window.ctTab&&Q(`#nls [data-n="${c.id}"]`);if(b)b.focus({preventScroll:true})}
+  fpS();Q("#nte").hidden=true;document.documentElement.classList.remove("noting");if(L&&!c.gone){const i=L.findIndex(x=>x.id===c.id);if(i<0)L.push(c);else L[i]={...L[i],...c}}list();scrollTo(0,scr);const b=!window.ctTab&&Q(`#nls [data-n="${c.id}"]`);if(b)b.focus({preventScroll:true})}
 function label(){Q("#npn").textContent=(pi+1)+"/"+Math.max(pi+1,lastW());Q("#npp").disabled=pi<=0;Q("#npx").disabled=pi>=pgs.length-1}
 function insP(i,id,p){cur.pages.splice(i,0,id);pgs.splice(i,0,p);layout();label();inv();meta(true)}
 function addPage(){const p=mkP(nid(),true);insP(pi+1,p.id,p);veil(p,120);go(pi+1)}
@@ -3405,7 +3419,7 @@ async function addPic(file){
   }catch(e){say("");toast(e&&e.ct||(e&&e.code==="quota_or_state"?"Dosya alanı doldu. Eski PDF ve fotoğraflı notlarını sil.":e&&e.message&&e.code==="unsupported_type"?e.message:"Fotoğraf eklenemedi, tekrar dene"))}
   upl=false}
 function menu(on){const m=Q("#nmn");if(m.hidden===!on)return;m.hidden=!on;Q("#nmo").setAttribute("aria-expanded",String(on))}
-function menuUI(){{const h=hzN();Q("#nvn").textContent="Sürüm "+VER+(h?" · ekran "+h.split("/")[0]+" Hz":"")}Q("#nlg").textContent=lgI?"Logoyu değiştir":"Çubuğa logo ekle";Q("#nlx").hidden=!lgI;Q("#nkr").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.r===(cur&&cur.bg||"kk")[0])));Q("#nsk").checked=SHO;Q("#nca").checked=CAL;const b=cur&&cur.bg||"kk";Q("#nde").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.d===(b[1]||"k"))));Q("#nfi").checked=!penSeen||fing;Q("#nfi").disabled=!penSeen}
+function menuUI(){{const h=hzN();Q("#nvn").textContent="Sürüm "+VER+(h?" · ekran "+h.split("/")[0]+" Hz":"")}Q("#nlg").textContent=lgI?"Logoyu değiştir":"Çubuğa logo ekle";Q("#nlx").hidden=!lgI;Q("#nkr").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.r===(cur&&cur.bg||"kk")[0])));Q("#nsk").checked=SHO;Q("#nca").checked=CAL;Q("#nfh").checked=FPO;const b=cur&&cur.bg||"kk";Q("#nde").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.d===(b[1]||"k"))));Q("#nfi").checked=!penSeen||fing;Q("#nfi").disabled=!penSeen}
 function setBg(r,d){const b=cur.bg||"kk";cur.bg=(r||b[0])+(d||b[1]||"k");LS.s("bg",cur.bg);settle();menuUI();tools();paint();meta()}
 function tickN(){if(!cur)return;const b=Q("#ntm"),r=!!(T&&!T.pausedAt);b.classList.toggle("run",r);b.classList.toggle("pau",!!(T&&T.pausedAt));b.lastElementChild.textContent=T?lab(T.course)+" "+mmss(el(T,Date.now())):"Süreyi başlat";const l=T?r?"Süreyi durdur":"Süreye devam et":"Süreyi başlat";if(b.title!==l){b.title=l;b.setAttribute("aria-label",l)}}
 async function timeB(){if(busy)return;const was=T;if(T)await pauseResume();else{if(cur&&act0().some(x=>x.k===cur.course))sel=cur.course;await startStop()}setTimeout(tickN,60);if(cur)say2(was?was.pausedAt?"Süre devam ediyor":"Süre durdu":"Süre başladı")}
@@ -3446,14 +3460,14 @@ function init(){
   Q("#nun").addEventListener("click",undoN);Q("#nre").addEventListener("click",redoN);Q("#nth").addEventListener("click",()=>setBg({k:"b",b:"c",c:"m",m:"k"}[(cur.bg||"kk")[0]]||"k"));Q("#nkr").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(b)setBg(b.dataset.r)});
   Q("#nmo").addEventListener("click",()=>{pop(null);menuUI();menu(Q("#nmn").hidden)});
   Q("#nde").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b)setBg(null,b.dataset.d)});
-  Q("#nfi").addEventListener("change",e=>{fing=e.target.checked;LS.s("fin",fing)});Q("#nsk").addEventListener("change",e=>{SHO=e.target.checked;LS.s("sek",SHO)});Q("#nca").addEventListener("change",e=>{CAL=e.target.checked;LS.s("calc",CAL)});
+  Q("#nfi").addEventListener("change",e=>{fing=e.target.checked;LS.s("fin",fing)});Q("#nsk").addEventListener("change",e=>{SHO=e.target.checked;LS.s("sek",SHO)});Q("#nca").addEventListener("change",e=>{CAL=e.target.checked;LS.s("calc",CAL)});Q("#nfh").addEventListener("change",e=>{FPO=e.target.checked;LS.s("fps",FPO);fpS()});
   Q("#nfz").addEventListener("click",()=>{menu(false);fit(true)});Q("#ncs").addEventListener("click",()=>{menu(false);clearPage()});Q("#nds").addEventListener("click",()=>{menu(false);delPage()});Q("#ndn").addEventListener("click",delNote);
   Q("#ntt").addEventListener("input",e=>{cur.title=e.target.value.trim();cur.tt=1;meta();tabs()});Q("#ntt").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});Q("#ntc").addEventListener("change",e=>{cur.course=e.target.value;meta(true);if((cur.bg||"k")[0]==="m")paint()});
   document.addEventListener("keydown",e=>{if(!cur)return;const k=e.key.toLowerCase();if(e.key==="Escape"){if(PO)pop(null);else if(Sel)selEnd();else if(!Q("#nmn").hidden)menu(false);else close();return}if(Sel&&(e.key==="Delete"||e.key==="Backspace")&&e.target!==Q("#ntt")){selEnd(true);return}if(e.target===Q("#ntt"))return;if((e.ctrlKey||e.metaKey)&&k==="z"){e.preventDefault();e.shiftKey?redoN():undoN()}else if((e.ctrlKey||e.metaKey)&&k==="y"){e.preventDefault();redoN()}else if(k==="pagedown"){e.preventDefault();go(pi+1)}else if(k==="pageup"){e.preventDefault();go(pi-1)}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&cur){diagSend();if(act)finish(true);pgs.forEach(p=>save(p));if(cur.m||cur.tp)metaW(cur,1)}});addEventListener("pagehide",()=>{for(const p of pgs)if(p.saved!==p.d)LS.s("b-"+p.id,{s:enc(p.s),at:Date.now()})});
   addEventListener("online",()=>pgs.forEach(p=>save(p)))}
 // ---- yeni sürüm: açık kalan sayfa eskimişse haber verir, tablet uygulamasında kendisi yeniler ----
-const BLD=29977699,VER="2.11.1";let vN=0;
+const BLD=29977712,VER="2.12.0";let vN=0;
 function verR(auto){const t=window.ctTab;if(cur)close();if(t&&t.reload){LS.s("vrt",vN);t.reload();return}if(auto)return;if(t)toast("Geri hareketini yap, açılan menüden Sayfayı yenile'ye bas");else{location.reload();setTimeout(()=>toast("Değişmediyse sayfayı tarayıcıdan yenile"),1500)}}
 function ver(){
   if(window.ctLocal||!db)return;const b=document.createElement("button");b.type="button";b.id="nvr";b.hidden=true;b.innerHTML="<span>Yeni sürüm hazır</span><b>Yenile</b>";document.body.appendChild(b);b.addEventListener("click",()=>verR());
