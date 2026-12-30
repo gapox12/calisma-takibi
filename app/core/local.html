@@ -2634,18 +2634,36 @@ const V="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";let lib=null,i
 function load(){return lib||(lib=new Promise((ok,no)=>{const s=document.createElement("script");s.src=V+"pdf.min.js";s.onload=()=>{const L=window.pdfjsLib;try{L.GlobalWorkerOptions.workerPort=new Worker(URL.createObjectURL(new Blob([`importScripts("${V}pdf.worker.min.js")`],{type:"text/javascript"})))}catch(e){L.GlobalWorkerOptions.workerSrc=V+"pdf.worker.min.js"}ok(L)};s.onerror=()=>{lib=null;s.remove();no({ct:"PDF okuyucu indirilemedi. İnternetini kontrol et."})};document.head.appendChild(s)}))}
 const store=m=>new Promise((ok,no)=>{const go=()=>{try{ok(idb.transaction("f",m).objectStore("f"))}catch(e){no(e)}};if(idb)return go();const r=indexedDB.open("ct-pdf",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>{idb=r.result;go()};r.onerror=()=>no(r.error)});
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function put(id,b){mem.set(id,b);if(mem.size>3)mem.delete(mem.keys().next().value);try{await req((await store("readwrite")).put(b,id));return true}catch(e){return false}}
+const blb=b=>b instanceof Blob?b:new Blob([b]);
+async function put(id,b){b=blb(b);mem.set(id,b);if(mem.size>3)mem.delete(mem.keys().next().value);
+  try{await req((await store("readwrite")).put(b.slice(0,b.size,b.type),id));if(b.size>2e7){const k=await req((await store("readonly")).get(id));if(k)mem.set(id,k)}return true}catch(e){return false}} // büyük dosya bellekte değil diskte dursun
+// Claude'da tek dosya en fazla 32 MB: büyük PDF 30 MB'lık parçalara ayrılır. Her parça, içinde bir veri akışı olan küçük bir PDF'tir
+const PC=30*1048576,HL=256,MAX=150*1048576,PRT=new Map();
+const HD=n=>{const a="%PDF-1.7\n1 0 obj\n<</Type/Catalog/Pages 2 0 R/CtParca 3 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[]/Count 0>>\nendobj\n",b="3 0 obj\n<</Length "+n+">>\nstream\n";return a+"%".padEnd(HL-1-a.length-b.length," ")+"\n"+b},FT="\nendstream\nendobj\ntrailer\n<</Root 1 0 R/Size 4>>\n%%EOF\n";
+const wrap=b=>new Blob([HD(b.byteLength),b,FT],{type:"application/pdf"}),unwrap=b=>b.slice(HL,b.size-FT.length);
+let msg=()=>{};
+async function up(a,f,on){const T={type:"application/pdf"},n=Math.ceil(f.size/PC),ids=[];
+  const one=async b=>{try{return (await a.upload(b,T)).id}catch(e){if(!e||e.code!=="store_unavailable")throw e;await new Promise(k=>setTimeout(k,1500));return (await a.upload(b,T)).id}};
+  if(f.size<=32*1048576){on(0,1);return {id:await one(new Blob([await f.arrayBuffer()],T))}}
+  try{for(let i=0;i<n;i++){on(i,n);ids.push(await one(wrap(await f.slice(i*PC,Math.min(f.size,(i+1)*PC)).arrayBuffer())))}}catch(e){for(const id of ids)a.delete(id).catch(()=>{});throw e} // yarım kalan yükleme yer kaplamasın
+  return {id:ids[0],ps:ids}}
+const reg=l=>{for(const x of l||[])if(x&&Array.isArray(x.ps)&&x.ps.length>1)PRT.set(x.id,x.ps.map(String))};
 async function get(id){if(mem.has(id))return mem.get(id);try{const b=await req((await store("readonly")).get(id));if(b)return b}catch(e){}
-  if(!/^[A-Za-z0-9_-]{16,64}$/.test(id)||window.ctLocal)throw {ct:"Bu PDF bu cihazda yok"};const r=await fetch("/_blob/"+id);if(!r.ok)throw {ct:"PDF bulunamadı"};const b=await r.arrayBuffer();put(id,b);return b}
-async function parse(b){const L=await load();return L.getDocument({data:new Uint8Array(b.slice(0)),isEvalSupported:false,useSystemFonts:true}).promise}
+  if(!/^[A-Za-z0-9_-]{16,64}$/.test(id)||window.ctLocal)throw {ct:"Bu PDF bu cihazda yok"};const dl=async k=>{const r=/^[A-Za-z0-9_-]{16,64}$/.test(k)&&await fetch("/_blob/"+k);if(!r||!r.ok)throw {ct:"PDF bulunamadı"};return r.blob()},P=PRT.get(id);let b;
+  if(P){const o=[];try{for(let i=0;i<P.length;i++){msg("PDF bu cihaza indiriliyor "+(i+1)+"/"+P.length);o.push(unwrap(await dl(P[i])))}}finally{msg("")}b=new Blob(o,{type:"application/pdf"})}else b=await dl(id);
+  await put(id,b);return mem.get(id)||b}
+// Büyük dosya belleğe bütünüyle alınmaz, okuyucu istediği yeri diskten okur
+async function parse(b){const L=await load(),o={isEvalSupported:false,useSystemFonts:true};b=blb(b);if(b.size<=2e7)return L.getDocument({...o,data:new Uint8Array(await b.arrayBuffer())}).promise;
+  const T=new L.PDFDataRangeTransport(b.size,null);let t;const bad=new Promise((_,no)=>{T.requestDataRange=(x,y)=>{b.slice(x,y).arrayBuffer().then(d=>T.onDataRange(x,new Uint8Array(d)),e=>{no(e);if(t)t.destroy()})}});bad.catch(()=>{});
+  t=L.getDocument({...o,range:T,length:b.size,disableAutoFetch:true,disableStream:true,rangeChunkSize:262144});return Promise.race([t.promise,bad])}
 function doc(id){if(!docs.has(id)){const p=get(id).then(parse);docs.set(id,p);p.catch(()=>docs.delete(id));if(docs.size>3){const k=docs.keys().next().value;docs.get(k).then(d=>d.destroy(),()=>{});docs.delete(k)}}return docs.get(id)}
-async function sizes(b,on){const d=await parse(b),n=Math.min(300,d.numPages),o=[];for(let i=1;i<=n;i++){const v=(await d.getPage(i)).getViewport({scale:1});o.push(Math.round(1000*v.height/v.width));if(on&&i%20===0)on(i,n)}const t=d.numPages;d.destroy();return {h:o,n:t}}
+async function sizes(b,on){const d=await parse(b),n=Math.min(1000,d.numPages),o=[];for(let i=1;i<=n;i++){const v=(await d.getPage(i)).getViewport({scale:1});o.push(Math.round(1000*v.height/v.width));if(on&&i%20===0)on(i,n)}const t=d.numPages;d.destroy();return {h:o,n:t}}
 // w: 1000 birimlik sayfanın piksel genişliği; r: yalnızca bu bölge (birim)
 async function render(id,no,w,r){const d=await doc(id),pg=await d.getPage(no),v0=pg.getViewport({scale:1}),k=w/v0.width,c=document.createElement("canvas"),z=w/1000,b=r||[0,0,1000,1000*v0.height/v0.width];c.width=Math.max(1,Math.round((b[2]-b[0])*z));c.height=Math.max(1,Math.round((b[3]-b[1])*z));
   const x=c.getContext("2d",{alpha:false});x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);const t=pg.render({canvasContext:x,viewport:pg.getViewport({scale:k,offsetX:-b[0]*z,offsetY:-b[1]*z})});
-  t.onContinue=go=>{let n=0;const f=()=>{if(busy()&&n++<5)setTimeout(f,60);else go()};f()};await t.promise;return c} // yazarken ve kaydırırken PDF çizimi bekler
-async function del(id){mem.delete(id);docs.delete(id);try{await req((await store("readwrite")).delete(id))}catch(e){}}
-return {put,get,sizes,render,del,hold:f=>{busy=f}}})();
+  t.onContinue=go=>{let n=0;const f=()=>{if(busy()&&n++<5)setTimeout(f,60);else go()};f()};await t.promise;const l=d._son||(d._son=[]),i=l.indexOf(no);if(i>=0)l.splice(i,1);l.push(no);while(l.length>5)d.getPage(l.shift()).then(p=>p.cleanup(),()=>{});return c} // yazarken ve kaydırırken PDF çizimi bekler
+async function del(id){mem.delete(id);PRT.delete(id);docs.delete(id);try{await req((await store("readwrite")).delete(id))}catch(e){}}
+return {put,get,sizes,render,del,up,reg,MAX,hold:f=>{busy=f},msg:f=>{msg=f}}})();
 // ---- çizim takımı: çizgileri çözer ve çizer. Hem sayfada hem çizim işçisinde aynen çalışır, bu yüzden dışarıdan hiçbir şey kullanmaz ----
 const CZF=()=>{
 const W=1000,M=17,BW=372,BH=44,BX=[0,190,302],MONO='"JetBrains Mono",ui-monospace,monospace';
@@ -3335,7 +3353,7 @@ function sharp(){clearTimeout(shT);shT=setTimeout(async()=>{if(!cur||act||ges||i
   try{const c=await PDF.render(p.pdf.id,p.pdf.n,Math.min(w,7000),r);if(cur&&pgs.includes(p)){p.hi={c,r,w};touch(p,r)}}catch(x){}}},260)}
 
 function show(note,fresh){
-  cur=note;cur.pages=Array.isArray(cur.pages)&&cur.pages.length?cur.pages.map(String):[nid()];cur.pdf=Array.isArray(cur.pdf)?cur.pdf:[];cur.pm=cur.pm&&typeof cur.pm==="object"?{...cur.pm}:{};pgs=cur.pages.map(id=>mkP(id,fresh));pi=0;hist=[];redo=[];act=null;ges=null;tp.clear();mb.clear();layout();stat("");say("");
+  cur=note;cur.pages=Array.isArray(cur.pages)&&cur.pages.length?cur.pages.map(String):[nid()];cur.pdf=Array.isArray(cur.pdf)?cur.pdf:[];PDF.reg(cur.pdf);cur.pm=cur.pm&&typeof cur.pm==="object"?{...cur.pm}:{};pgs=cur.pages.map(id=>mkP(id,fresh));pi=0;hist=[];redo=[];act=null;ges=null;tp.clear();mb.clear();layout();stat("");say("");
   scr=scrollY;Q("#nte").hidden=false;document.documentElement.classList.add("noting");
   const o=act0().map(x=>[x.k,x.n]);if(cur.course&&!o.some(x=>x[0]===cur.course))o.unshift([cur.course,lab(cur.course)]);
   Q("#ntc").innerHTML=o.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");Q("#ntc").value=cur.course||"";Q("#ntt").value=cur.title||"";cur.im=Array.isArray(cur.im)?cur.im:[];menuUI();menu(false);pop(null);tools();tabs();
@@ -3360,8 +3378,9 @@ function delPage(){
   toast("Sayfa silindi",()=>{clearTimeout(w);if(cur===c){insP(i,p.id,p);go(i)}else{c.pages.splice(i,0,p.id);metaW(c)}})}
 function clearPage(){const p=pgs[pi];if(!p||!p.ok||!p.s.length)return;settle();const o={p,del:p.s.map((s,i)=>[i,s]).reverse(),add:[]};p.s=[];paint();done(o);toast("Sayfa temizlendi",undoN)}
 function delNote(){
-  const c=cur;if(!c)return;c.gone=true;OPN=OPN.filter(x=>x!==c.id);LS.s("tabs",OPN);for(const p of pgs)p.saved=p.d;close();if(L)L=L.filter(x=>x.id!==c.id);list();const o=bodyN(c),f=[...(c.pdf||[]).map(x=>x.id),...(c.im||[])];
-  refN().doc(c.id).delete().catch(err);const w=setTimeout(async()=>{c.pages.forEach(id=>{refP().doc(id).delete().catch(()=>{});LS.d("b-"+id)});for(const id of f)if(!(L||[]).some(n=>(n.pdf||[]).some(x=>x.id===id)||(n.im||[]).includes(id))){PDF.del(id);try{const a=await getA();if(a)await a.delete(id)}catch(e){}}},9000);
+  const c=cur;if(!c)return;c.gone=true;OPN=OPN.filter(x=>x!==c.id);LS.s("tabs",OPN);for(const p of pgs)p.saved=p.d;close();if(L)L=L.filter(x=>x.id!==c.id);list();const o=bodyN(c),f=[...new Set([...(c.pdf||[]).flatMap(x=>[x.id,...(x.ps||[])]),...(c.im||[])])];
+  refN().doc(c.id).delete().catch(err);const w=setTimeout(async()=>{c.pages.forEach(id=>LS.d("b-"+id));let q=c.pages;if(q.length>30)try{const r=await refP().where("note","==",c.id).get();if(!r.metadata.fromCache)q=r.docs.map(d=>d.id)}catch(e){} // uzun PDF'te yalnızca yazılmış sayfaların kaydı vardır
+    for(const id of q)await refP().doc(id).delete().catch(()=>{});for(const id of f)if(!(L||[]).some(n=>(n.pdf||[]).some(x=>x.id===id||(x.ps||[]).includes(id))||(n.im||[]).includes(id))){PDF.del(id);try{const a=await getA();if(a)await a.delete(id)}catch(e){}}},9000);
   toast("Not silindi",()=>{clearTimeout(w);c.gone=false;refN().doc(c.id).set(o).catch(err)})}
 
 // ---- PDF ekleme ----
@@ -3370,15 +3389,15 @@ let pdfTo=false,upl=false;
 function pickPdf(into){if(upl)return;if(!db||!U||!loaded){toast("Kayıtlar henüz açılmadı");return}pdfTo=into;menu(false);const f=Q("#npf");f.value="";f.click()}
 async function addPdf(file){
   const into=pdfTo&&cur,note=k=>{if(into&&cur===into)say(k);else{const e=Q("#nup");e.hidden=!k;e.textContent=k}};if(!file)return;
-  if(!/\.pdf$/i.test(file.name||"")&&file.type!=="application/pdf"){toast("Yalnızca PDF seçebilirsin");return}if(file.size>32*1048576){toast("PDF en fazla 32 MB olabilir");return}
+  if(!/\.pdf$/i.test(file.name||"")&&file.type!=="application/pdf"){toast("Yalnızca PDF seçebilirsin");return}if(file.size>PDF.MAX){toast("PDF en fazla 150 MB olabilir");return}
   upl=true;Q("#npdf").disabled=true;note("PDF okunuyor");
   try{
-    const b=await file.arrayBuffer(),S=await PDF.sizes(b,(i,n)=>note("Sayfalar okunuyor "+i+"/"+n));let id;
+    const b=file,S=await PDF.sizes(b,(i,n)=>note("Sayfalar okunuyor "+i+"/"+n));let id,ps;
     if(window.ctLocal){id="yerel-"+nid()+nid();if(!await PDF.put(id,b))throw {ct:"PDF bu cihaza kaydedilemedi, yer kalmamış olabilir"}}
-    else{const a=await getA();if(!a)throw {ct:"PDF yüklemek için bu sayfada düzenleme iznin olmalı"};note("Yükleniyor, "+(b.byteLength/1048576).toFixed(1).replace(".",",")+" MB");const r=await a.upload(new Blob([b],{type:"application/pdf"}),{type:"application/pdf"});id=r.id;await PDF.put(id,b)}
-    const nm=String(file.name||"PDF").replace(/\.pdf$/i,"").slice(0,80),pm={},pages=S.h.map((h,i)=>{const k=nid()+i.toString(36);pm[k]=[id,i+1,h];return k});note("");
-    if(into&&cur===into){const at=pi+1;cur.pdf.push({id,name:nm,n:pages.length});Object.assign(cur.pm,pm);cur.pages.splice(at,0,...pages);pgs.splice(at,0,...pages.map(k=>mkP(k,true)));layout();label();inv();meta(true);go(at)}
-    else{if(cur)close();show(fresh(nm,{pages,pm,pdf:[{id,name:nm,n:pages.length}]}),true);meta(true)}
+    else{const a=await getA();if(!a)throw {ct:"PDF yüklemek için bu sayfada düzenleme iznin olmalı"};const mb=(b.size/1048576).toFixed(b.size>1e7?0:1).replace(".",",")+" MB";const r=await PDF.up(a,b,(i,n)=>note("Yükleniyor, "+mb+(n>1?" · parça "+(i+1)+"/"+n:"")));id=r.id;ps=r.ps;note("Cihaza kaydediliyor");await PDF.put(id,b)}
+    const nm=String(file.name||"PDF").replace(/\.pdf$/i,"").slice(0,80),pm={},pages=S.h.map((h,i)=>{const k=nid()+i.toString(36);pm[k]=[id,i+1,h];return k}),px={id,name:nm,n:pages.length};if(ps){px.ps=ps;PDF.reg([px])}note("");
+    if(into&&cur===into){const at=pi+1;cur.pdf.push(px);Object.assign(cur.pm,pm);cur.pages.splice(at,0,...pages);pgs.splice(at,0,...pages.map(k=>mkP(k,true)));layout();label();inv();meta(true);go(at)}
+    else{if(cur)close();show(fresh(nm,{pages,pm,pdf:[px]}),true);meta(true)}
     if(S.n>pages.length)toast("PDF uzun, ilk "+pages.length+" sayfası eklendi")
   }catch(e){note("");toast(e&&e.ct||(e&&e.name==="PasswordException"?"Bu PDF şifreli, açılamıyor":e&&e.name==="InvalidPDFException"?"Bu dosya bozuk ya da PDF değil":e&&e.code==="quota_or_state"?"Dosya alanı doldu. Eski PDF notlarını sil.":e&&e.code==="unsupported_type"&&e.message?e.message:"PDF eklenemedi, tekrar dene"))}
   upl=false;Q("#npdf").disabled=false}
@@ -3523,7 +3542,7 @@ function start(){ // sayfa ilk açıldığında bir kez dinlemeye başlar
 function init(){
   Q("#nvn").textContent="Sürüm "+VER;
   if(/Android/.test(navigator.userAgent)){DG.nb=1;Q("#nte").classList.add("nb")} // tablette canlı bulanıklık kareyi düşürüyor
-  PDF.hold(()=>!!(act||ges||ine));
+  PDF.hold(()=>!!(act||ges||ine));PDF.msg(t=>{if(cur)say(t)});
   cv=Q("#ncv");nin=Q("#nin");sv=Q("#nlv");fv=Q("#nfv");sx2=sv.getContext("2d");fx2=fv.getContext("2d");
   cv.addEventListener("pointerdown",down);cv.addEventListener("pointermove",move);cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("wheel",wheel,{passive:false});
   Q("#nsg").addEventListener("touchstart",e=>e.preventDefault(),{passive:false});Q("#nsg").addEventListener("contextmenu",e=>e.preventDefault());Q("#nte").addEventListener("contextmenu",e=>{if(!e.target.closest("input"))e.preventDefault()});
@@ -3553,7 +3572,7 @@ function init(){
   document.addEventListener("visibilitychange",()=>{kwT=performance.now();if(document.hidden&&cur){diagSend();if(act)finish(true);pgs.forEach(p=>save(p));if(cur.m||cur.tp)metaW(cur,1)}});addEventListener("pagehide",()=>{for(const p of pgs)if(p.saved!==p.d)LS.s("b-"+p.id,{s:enc(p.s),at:Date.now()})});
   addEventListener("online",()=>pgs.forEach(p=>save(p)))}
 // ---- yeni sürüm: açık kalan sayfa eskimişse haber verir, tablet uygulamasında kendisi yeniler ----
-const BLD=29977754,VER="2.13.0";let vN=0;
+const BLD=29977873,VER="2.13.1";let vN=0;
 function verR(auto){const t=window.ctTab;if(cur)close();if(t&&t.reload){LS.s("vrt",vN);t.reload();return}if(auto)return;if(t)toast("Geri hareketini yap, açılan menüden Sayfayı yenile'ye bas");else{location.reload();setTimeout(()=>toast("Değişmediyse sayfayı tarayıcıdan yenile"),1500)}}
 function ver(){
   if(window.ctLocal||!db)return;const b=document.createElement("button");b.type="button";b.id="nvr";b.hidden=true;b.innerHTML="<span>Yeni sürüm hazır</span><b>Yenile</b>";document.body.appendChild(b);b.addEventListener("click",()=>verR());
