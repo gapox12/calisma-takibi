@@ -1,6 +1,6 @@
 {
-  "version": "2.9.1",
-  "bundle": "update/bundle-2.9.1.json",
-  "sha256": "7b243e65df080ab949447f4203eb45886bc1b9be9471499d03fe063ab3852414",
-  "notes": "Notlar: kaydırma titremiyor"
+  "version": "2.9.3",
+  "bundle": "update/bundle-2.9.3.json",
+  "sha256": "90d203780eb5ab68e9f551d06f7be0b8e7142f24bf9a9a66c82229b8eed5ab4d",
+  "notes": "Notlar: kaydırırken arkada iş yapmaz, yeni sürüm uyarısı"
 }
