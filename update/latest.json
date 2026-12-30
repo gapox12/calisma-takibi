@@ -2,5 +2,5 @@
   "version": "2.11.1",
   "bundle": "update/bundle-2.11.1.json",
   "sha256": "4bbfcd394d149546042867543fb2376c5ce9e8dd7cf15fe0ca6ca459fb0f7240",
-  "notes": "not"
+  "notes": "Yakınlaştırma yumuşadı: parmağı akarak izler, bırakınca netleşir. Yazarken arka plan işleri bekler."
 }
