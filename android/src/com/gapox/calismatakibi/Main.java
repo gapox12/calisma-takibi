@@ -142,12 +142,23 @@ public class Main extends Activity {
     }
     final Runnable hideBars = this::bars;
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) bars(); }
+    /** Ekranı aynı çözünürlükteki en yüksek yenileme hızında tutar (ör. 120 Hz), sayfa hep o hızda çizilir. */
+    void hizli() {
+        try {
+            android.view.Display d = getWindowManager().getDefaultDisplay(); android.view.Display.Mode c = d.getMode(), b = c;
+            for (android.view.Display.Mode m : d.getSupportedModes()) if (m.getPhysicalWidth() == c.getPhysicalWidth() && m.getPhysicalHeight() == c.getPhysicalHeight() && m.getRefreshRate() > b.getRefreshRate() + .5f) b = m;
+            enHz = Math.round(b.getRefreshRate());
+            WindowManager.LayoutParams l = getWindow().getAttributes();
+            if (l.preferredDisplayModeId != b.getModeId()) { l.preferredDisplayModeId = b.getModeId(); l.preferredRefreshRate = b.getRefreshRate(); getWindow().setAttributes(l); }
+        } catch (Exception e) { }
+    }
+    volatile int enHz;
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); want(i); }
     void want(Intent i) {
         String s = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ? null : i.getStringExtra("is");
         if ("dur".equals(s) || "not".equals(s)) { pend = s; pendAt = System.currentTimeMillis(); i.removeExtra("is"); }
     }
-    @Override protected void onResume() { super.onResume(); resumed = true; keepOn(); }
+    @Override protected void onResume() { super.onResume(); resumed = true; keepOn(); hizli(); }
     @Override protected void onPause() { super.onPause(); resumed = false; CookieManager.getInstance().flush(); }
     // sayfa arka planda da çalışır: doğa sesleri başka uygulamaya geçince kesilmez
 
@@ -403,6 +414,8 @@ public class Main extends Activity {
             prefs.edit().putString("wd", s).putLong("wdAt", System.currentTimeMillis()).apply();
             ui.post(() -> Wdg.all(getApplicationContext()));
         }
+        /** Ekranın şimdiki ve en yüksek yenileme hızı, ör. "120/120". */
+        @JavascriptInterface public String hz() { try { return Math.round(getWindowManager().getDefaultDisplay().getRefreshRate()) + "/" + enHz; } catch (Exception e) { return ""; } }
         /** Not sayfası açıldı ya da kapandı. */
         @JavascriptInterface public void editor(boolean on) { ui.post(() -> Main.this.editor(on)); }
         @JavascriptInterface public String load(String t) {
