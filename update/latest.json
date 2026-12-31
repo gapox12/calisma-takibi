@@ -1,6 +1,6 @@
 {
-  "version": "2.14.0",
-  "bundle": "update/bundle-2.14.0.json",
-  "sha256": "6ecf304ac9fb524fb0483aeca0a9652bc580af40ca8320922c78d89428bb706c",
-  "notes": "Notlarda yeni araç çubuğu: gerçek kalem görünümlü araçlar, sürükleyince küçülen çubuk, şeffaf cam tasarım. Yana kaydırma daha akıcı."
+  "version": "2.15.0",
+  "bundle": "update/bundle-2.15.0.json",
+  "sha256": "9199ee064e95527da02ff9fc8a04d297e27eed096398345e2d21d1b594fb0296",
+  "notes": "Notlarda her dersin kendi ajanı var; sin, cos, tan, birimler ve mühendislik formülleri okunuyor. Takıldığında ajana yazabilirsin."
 }
