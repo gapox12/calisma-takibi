@@ -2760,12 +2760,22 @@ function eqs(S){const o=[],used=new Set(),f=S.filter(s=>{const w=wi(s),h=he(s);r
   C.sort((a,b)=>b.p-a.p);for(const c of C)if(!c.s.some(s=>used.has(s))){c.s.forEach(s=>used.add(s));o.push(c)}return o}
 // eşitliğin bir yanındaki satırı toplar (dir -1 sol, 1 sağ)
 // ana iş parçacığında ucuz ön bakış: eşittir olabilecek bir şey var mı (yalnız kutulara bakar)
-function eqv(B){const f=[],o=[];for(const b of B){const w=b[2]-b[0],h=b[3]-b[1];if(w>4.4&&w<150&&h<.55*w)f.push(b);if(w>14&&w<150&&h>.16*w&&h<1.1*w)f.push(b)}f.sort((a,b)=>a[0]-b[0]);for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length&&f[j][0]<f[i][2];j++){const a=f[i],b=f[j],wa=a[2]-a[0],wb=b[2]-b[0],M=Math.max(wa,wb),g=Math.abs((a[1]+a[3])/2-(b[1]+b[3])/2);if(a!==b&&Math.min(a[2],b[2])-b[0]>.4*Math.min(wa,wb)&&M<2.4*Math.min(wa,wb)&&g>.08*M&&g<1.4*M)o.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])])}return o}
+function eqv(B){const f=[],o=[],hs=[];for(const b of B){const h=b[3]-b[1];if(h>1.2&&h>.5*(b[2]-b[0]))hs.push(h)}const H=hs.length?med(hs):20;for(const b of B){const w=b[2]-b[0],h=b[3]-b[1];if(w>.14*H&&w<6*H&&(h<.55*w||h>.16*w&&h<1.1*w&&w>.3*H))f.push(b)}f.sort((a,b)=>a[0]-b[0]);for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length&&f[j][0]<f[i][2];j++){const a=f[i],b=f[j],wa=a[2]-a[0],wb=b[2]-b[0],M=Math.max(wa,wb),g=Math.abs((a[1]+a[3])/2-(b[1]+b[3])/2);if(a!==b&&Math.min(a[2],b[2])-b[0]>.4*Math.min(wa,wb)&&M<2.4*Math.min(wa,wb)&&g>.08*M&&g<1.4*M)o.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])])}return o}
+// başka satırlara ait çizgileri ayıklar: yan yana dizilmiş, bu satırın üstüne ya da altına binen, kesir çizgisiyle bağlı olmayan yazı
+function yabanci(R,g,use,H){const T=R.filter(s=>!use.has(s)&&he(s)>.42*H&&he(s)>.4*wi(s)&&he(s)<3*H),dik=g.filter(q=>!flat(q)&&he(q)>.4*H),bar=g.filter(q=>wi(q)>.6*H&&flat(q)),at=new Set(),gor=new Set();
+  // kesir çizgisine bağlı pay ve payda bu satırındır
+  for(const q of bar){let K=[],ic=s=>!gor.has(s)&&cx(s)>q.b[0]-.3*H&&cx(s)<q.b[2]+.3*H;for(const s of R)if(ic(s)&&Math.max(yl(q,cx(s))-s.b[3],s.b[1]-yl(q,cx(s)))<.8*H){gor.add(s);K.push(s)}for(let i=0;i<K.length;i++)for(const s of R)if(ic(s)&&(cy(s)<cy(q))===(cy(K[i])<cy(q))&&Math.max(K[i].b[1]-s.b[3],s.b[1]-K[i].b[3])<.3*H&&Math.max(K[i].b[0]-s.b[2],s.b[0]-K[i].b[2])<.4*H){gor.add(s);K.push(s)}}
+  for(const s0 of T){if(gor.has(s0))continue;const K=[s0];gor.add(s0);for(let i=0;i<K.length;i++)for(const s of T)if(!gor.has(s)){const a=K[i].b,b=s.b;if(Math.max(a[0],b[0])-Math.min(a[2],b[2])<.95*H&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>.38*Math.min(he(K[i]),he(s))){gor.add(s);K.push(s)}}
+    if(K.length<3)continue;const B=bx(K),y=med(K.map(cy)),ust=dik.filter(q=>K.some(s=>cx(s)>q.b[0]-.7*H&&cx(s)<q.b[2]+.7*H)&&Math.abs(cy(q)-y)>.8*H);
+    if(ust.length<2||bar.some(q=>B[0]>q.b[0]-.5*H&&B[2]<q.b[2]+.5*H)||g.some(q=>!flat(q)&&wi(q)>.8*H&&B[0]>q.b[0]-.2*H&&B[2]<q.b[2]+.2*H&&B[1]>q.b[1]-.2*H&&B[3]<q.b[3]+.3*H))continue;
+    for(const s of K)at.add(s);const u=dik.filter(q=>q.b[2]>B[0]&&q.b[0]<B[2]);for(const s of R)if(!use.has(s)&&!at.has(s)&&cx(s)>B[0]-.6*H&&cx(s)<B[2]+.6*H&&cy(s)>B[1]-.5*H&&cy(s)<B[3]+.3*H&&(!u.length||Math.min(...K.map(q=>Math.max(0,Math.max(q.b[0]-s.b[2],s.b[0]-q.b[2]))+Math.max(0,Math.max(q.b[1]-s.b[3],s.b[1]-q.b[3]))))<Math.min(...u.map(q=>Math.max(0,Math.max(q.b[0]-s.b[2],s.b[0]-q.b[2]))+Math.max(0,Math.max(q.b[1]-s.b[3],s.b[1]-q.b[3]))))))at.add(s)}
+  return at.size?R.filter(s=>!at.has(s)):R}
 function side(S,e,dir,lim,ex){
-  const y0=(e.b[1]+e.b[3])/2,R=S.filter(s=>!ex.has(s)&&(dir<0?cx(s)<e.b[0]&&cx(s)>lim:cx(s)>e.b[2]&&cx(s)<lim));const H0=Math.max(26,(e.b[2]-e.b[0])*1.15);let H=H0,g=[],x=dir<0?e.b[0]:e.b[2];const use=new Set(),near=s=>dir<0?x-s.b[2]:s.b[0]-x;
+  const y0=(e.b[1]+e.b[3])/2,R0=S.filter(s=>!ex.has(s)&&(dir<0?cx(s)<e.b[0]&&cx(s)>lim:cx(s)>e.b[2]&&cx(s)<lim));let R=R0;const H0=Math.max(52,(e.b[2]-e.b[0])*1.15);let H=H0,g=[],x=dir<0?e.b[0]:e.b[2];const use=new Set(),near=s=>dir<0?x-s.b[2]:s.b[0]-x;
   {const c=R.filter(s=>near(s)<3.2*H0&&near(s)>-.3*H0&&he(s)>.5*wi(s)&&he(s)>.3*H0&&Math.abs(cy(s)-y0)<.55*Math.max(H0,he(s))).sort((a,b)=>near(a)-near(b)).slice(0,5).map(he).sort((a,b)=>b-a);if(c.length)H=Math.max(H,Math.min(2.2*H0,c[c.length>>2]))} // eşittir küçük yazılmış olabilir: boyu komşu yazıdan al
   for(;;){let n=null;for(const s of R)if(!use.has(s)&&Math.abs(cy(s)-y0)<(he(s)>1.6*H&&wi(s)>.6*he(s)?.3*he(s):(he(s)>.5*H?.85:.75)*H)&&near(s)<1.9*H&&he(s)<(wi(s)>.6*he(s)?6:3.6)*H&&(!n||(dir<0?s.b[2]>n.b[2]:s.b[0]<n.b[0])))n=s;
     if(!n)break;use.add(n);g.push(n);x=dir<0?Math.min(x,n.b[0]):Math.max(x,n.b[2]);const hs=g.map(he).filter((h,i)=>h>.5*wi(g[i])&&h>10);if(hs.length){const T=[...hs].sort((a,b)=>b-a).slice(0,Math.max(1,Math.ceil(hs.length*.7)));H=Math.max(14,hs.length<4?.62*H0:0,Math.min(H*1.5,med(T)))}if(g.length>60)return null}
+  if(g.length)R=yabanci(R,g,use,H);
   let gr=true;for(let k=0;k<3&&gr;k++){gr=false;for(const q of [...g])if(wi(q)>.5*H&&flat(q))for(const s of R)if(!use.has(s)&&cx(s)>q.b[0]-.18*H&&cx(s)<q.b[2]+.18*H&&he(s)<3*H&&(Math.abs(cy(s)-cy(q))<1.7*H||he(s)>.4*wi(s)&&Math.max(yl(q,cx(s))-s.b[3],s.b[1]-yl(q,cx(s)))<.6*H||Math.abs(cy(s)-cy(q))<3.4*H&&g.some(t=>t!==q&&(cy(t)<cy(q))===(cy(s)<cy(q))&&cx(t)>q.b[0]-.18*H&&cx(t)<q.b[2]+.18*H&&Math.max(t.b[1]-s.b[3],s.b[1]-t.b[3])<.45*H&&Math.max(t.b[0]-s.b[2],s.b[0]-t.b[2])<.5*H))){use.add(s);g.push(s);gr=true}}
   // bir yanı boş kalan kesir çizgisi: payı ya da paydası biraz uzakta olabilir
   for(const q of [...g])if(wi(q)>.6*H&&flat(q)){const nr=s=>s!==q&&cx(s)>q.b[0]-.1*H&&cx(s)<q.b[2]+.1*H,u=g.some(s=>nr(s)&&cy(s)<yl(q,cx(s))),d=g.some(s=>nr(s)&&cy(s)>yl(q,cx(s)));if(u===d)continue;const c=R.filter(s=>!use.has(s)&&nr(s)&&he(s)>.35*H&&he(s)<3*H&&(cy(s)<yl(q,cx(s)))===d&&(d?yl(q,cx(s))-s.b[3]:s.b[1]-yl(q,cx(s)))<1.25*H);for(const s of c){use.add(s);g.push(s)}
@@ -2776,7 +2786,7 @@ function side(S,e,dir,lim,ex){
     for(;;){const x1=Math.min(...g.map(s=>s.b[0])),n=R.filter(s=>!use.has(s)&&c.some(q=>Math.abs(cy(s)-cy(q))<.6*H)&&s.b[2]<x1+.3*H&&x1-s.b[2]<1.4*H&&he(s)<2.4*H);if(!n.length)break;for(const s of n){use.add(s);g.push(s)}}}
   // satıra değecek kadar yakın kalan parçalar (5'in şapkası, i'nin noktası)
   for(let k=0;k<3&&g.length;k++){let ad=false;for(const s of R)if(!use.has(s)&&he(s)<1.25*H&&g.some(q=>Math.max(q.b[1]-s.b[3],s.b[1]-q.b[3])<.22*H&&Math.max(q.b[0]-s.b[2],s.b[0]-q.b[2])<.1*H)){use.add(s);g.push(s);ad=true}if(!ad)break}
-  const B=g.length?bx(g):null,kir=!!B&&R.some(s=>!use.has(s)&&Math.max(wi(s),he(s))>.35*H&&(cx(s)>B[0]&&cx(s)<B[2]&&cy(s)>B[1]&&cy(s)<B[3]||Math.min(s.b[3],B[3])-Math.max(s.b[1],B[1])>.6*Math.max(he(s),.2*H)&&s.b[2]>B[0]-.5*H&&s.b[0]<B[2]+.5*H&&he(s)<3*H||Math.min(s.b[3],B[3])-Math.max(s.b[1],B[1])>.15*Math.max(he(s),.2*H)&&s.b[2]>B[0]-1.2*H&&s.b[2]<B[0]+.3*H&&dir<0&&he(s)<3*H));
+  const B=g.length?bx(g):null,kir=!!B&&R.some(s=>!use.has(s)&&Math.max(wi(s),he(s))>.35*H&&(cx(s)>B[0]&&cx(s)<B[2]&&cy(s)>B[1]&&cy(s)<B[3]||Math.min(s.b[3],B[3])-Math.max(s.b[1],B[1])>.6*Math.max(he(s),.2*H)&&s.b[2]>B[0]-.5*H&&s.b[0]<B[2]+.5*H&&he(s)<3*H||Math.min(s.b[3],B[3])-Math.max(s.b[1],B[1])>.15*Math.max(he(s),.2*H)&&s.b[2]>B[0]-1.9*H&&s.b[2]<B[0]+.3*H&&dir<0&&he(s)<3*H||cx(s)>B[0]&&cx(s)<B[2]&&Math.max(B[1]-s.b[3],s.b[1]-B[3])<.32*H&&cy(s)<B[3]+H&&cy(s)>B[1]-H));
   return {g,H,kir}}
 function hyp(l,HR){ // bir yanın okumaları; yazı boyu birkaç adayla denenir ("cos" gibi satırlarda harfler rakamlardan kısadır)
   const S=l.g;if(!S.length)return [];const kok=s=>wi(s)>.7*he(s)&&S.some(q=>q!==s&&cx(q)>s.b[0]&&cx(q)<s.b[2]&&cy(q)>s.b[1]&&cy(q)<s.b[3]&&he(q)>.25*he(s)&&he(q)<he(s)),hs=S.filter(s=>he(s)>.45*wi(s)&&!kok(s)).map(he).sort((a,b)=>b-a),n=hs.length;if(!n)return [];
@@ -2798,13 +2808,20 @@ function kokler(A){let o=null;for(const a of A){const h=he(a),n=a.P.length;if(h<
     const b=A.find(s=>s!==a&&flat(s)&&wi(s)>.5*h&&Math.min(Math.abs(s.P[0][1]-a.b[1]),Math.abs(s.P[s.P.length-1][1]-a.b[1]))<.2*h&&A.some(t=>t!==a&&t!==s&&cx(t)>s.b[0]&&cx(t)<s.b[2]&&cy(t)>s.b[3]&&cy(t)<a.b[3]+.1*h&&he(t)>.25*h)&&Math.min(Math.hypot(s.P[0][0]-z[0],s.P[0][1]-z[1]),Math.hypot(s.P[s.P.length-1][0]-z[0],s.P[s.P.length-1][1]-z[1]))<.3*h&&s.b[2]>z[0]+.3*h&&(!o||!o.y.has(s)));if(!b)continue;o=o||{y:new Map()};const Q=b.P[0][0]<=b.P[b.P.length-1][0]?b.P:[...b.P].reverse(),c={P:[...AP,...Q],b:bx([a,b])};o.y.set(a,c);o.y.set(b,null)}
   return o?A.map(s=>o.y.has(s)?o.y.get(s):s).filter(Boolean):A}
 // Bir sayfayı tarar: B değişen alan, dis dokunulmayacak çizgiler, cx ders bilgisi ve değerler. İşçi iş parçacığında da çalışır.
-function scan(A,B,dis,cx0){
+// Okuma 50 birimlik yazıya göre ayarlı: yazı önce o boya getirilir, sonuç geri ölçeklenir. Boyu çok farklı satırlar ayrıca okunur
+function boy(A){const h=A.filter(s=>he(s)>.5*wi(s)&&he(s)>1.2).map(he).sort((a,b)=>b-a);return h.length?med(h.slice(0,Math.max(1,Math.ceil(h.length*.7)))):0}
+const olcek=(A,k)=>A.map(s=>({P:s.P.map(p=>[p[0]*k,p[1]*k]),b:s.b.map(v=>v*k)}));
+function geri(o,k){for(const a of ["b","box"])if(o[a])o[a]=o[a].map(v=>v/k);for(const a of ["base","dh","H","hy"])if(o[a]!==undefined)o[a]/=k;return o}
+function scan(A,B,dis,cx0){const h=boy(A);if(!h)return [];let k=50/h;const O=scan1(olcek(A,k),B.map(v=>v*k),dis,cx0,null);let W=O.filter(o=>o.son&&!o.t&&!(o.def&&!o.c));O.forEach(o=>geri(o,k));
+  for(let t=0;W.length&&t<4;t++){const H=W[0].hy,G=W.filter(o=>o.hy/H<1.5&&H/o.hy<1.5);W=W.filter(o=>!G.includes(o));k=50/H;const E=scan1(olcek(A,k),B.map(v=>v*k),dis,cx0,G.map(o=>o.e.join()));for(const o of G){const n=E.find(x=>x.e.join()===o.e.join());delete o.son;if(n&&!o.t&&(n.t||!o.q&&!o.def&&!o.fo&&(n.q||n.def||n.fo||n.rel))){for(const a in o)delete o[a];Object.assign(o,geri(n,k))}}}
+  return O}
+function scan1(A,B,dis,cx0,yal){
   CX={v:{},s:{},f:[],...(cx0||{})};if(cx0&&cx0.my&&cx0.mn!==MY.mn){MY=cx0.my.map(y=>({...y}));MY.mn=cx0.mn}
   const A0=A;A=kokler(A);const Q=eqs(A).sort((a,b)=>b.b[2]-a.b[2]),ex=new Set(Q.flatMap(e=>e.s)),O=[];
   // aynı satırdaki eşitlikleri zincirler
   for(const e of Q){const w=Math.max(26,(e.b[2]-e.b[0])*1.15),y=cy(e);e.w=w;const P=Q.filter(q=>q!==e&&q.b[2]<e.b[0]&&Math.abs(cy(q)-y)<.8*w);e.pv=P.sort((a,b)=>b.b[2]-a.b[2])[0]||null}
   for(const e of Q){e.L=side(A,e,-1,e.pv?e.pv.b[2]:-1e9,ex);if(e.pv&&e.L&&e.L.g.length&&Math.min(...e.L.g.map(s=>s.b[0]))-e.pv.b[2]<2.2*e.L.H)e.pv.nx=e;else e.pv=null}
-  for(const e of Q){const o={e:e.s.map(s=>A0.indexOf(s)),b:e.b};O.push(o);const w=e.w;let near=!(B[1]>e.b[3]+2.6*w||B[3]<e.b[1]-2.6*w||B[0]>e.b[2]+9*w);if(!near)continue;if(e.nx)continue;
+  for(const e of Q){const o={e:e.s.map(s=>A0.indexOf(s)).sort((a,b)=>a-b),b:e.b};O.push(o);const w=e.w;let near=!(B[1]>e.b[3]+2.6*w||B[3]<e.b[1]-2.6*w||B[0]>e.b[2]+9*w);o.hy=e.L&&e.L.g.length?e.L.H:Math.max(26,w);if(!near)continue;if(e.nx)continue;if(yal){if(!yal.includes(o.e.join()))continue}else if(e.L&&e.L.g.length&&(o.hy<33||o.hy>80))o.son=1;
     // zincirin tamamı: s0 = s1 = ... = sn
     const ch=[];for(let q=e;q;q=q.pv)ch.unshift(q);const R=side(A,e,1,1e9,ex),rt=R&&R.g.length?R:null,sg=[];if(rt)sg.push(hyp(rt));for(let i=ch.length-1;i>=0;i--){const q=ch[i],n=sg[0]&&sg[0][0];sg.unshift(q.L&&q.L.g.length?hyp(q.L,n&&n.H):[])}
     o.b=e.b;o.box=bx([...ch.flatMap(q=>[...q.s,...(q.L?q.L.g:[])]),...(rt?rt.g:[])]);
@@ -3387,7 +3404,8 @@ let mT=0,sT2=0;const mb=new Map(),no=new WeakSet(),ask=new WeakSet();
 const uni=(a,b)=>a?[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]:[...b];
 const INP=new WeakMap(),inkP=s=>{let r=INP.get(s);if(!r){const P=[];let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<s.p.length;i+=3){const x=s.p[i],y=s.p[i+1];P.push([x,y]);if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}r={s,P,b:[a,b,c,d]};INP.set(s,r)}return r};
 const inkB=(p,B)=>p.s.filter(s=>(!B||s.b[1]<B[3]+170&&s.b[3]>B[1]-170)&&(s.k==="p"||s.k==="l")&&s.b[2]-s.b[0]<640&&s.b[3]-s.b[1]<240),inkS=(p,B)=>inkB(p,B).map(inkP);
-const owns=(e,r)=>{const w=Math.max(26,(e.b[2]-e.b[0])*1.15),y=(r.b[1]+r.b[3])/2;return r.b[0]>e.b[2]-6&&r.b[0]<e.b[2]+(e.gn||9*w)&&Math.abs(y-(e.b[1]+e.b[3])/2)<1.1*w};
+// sonuç hangi eşittirin: uzaklıklar satırın yazı boyuna göre (küçük yazıda satırlar birbirine yakındır)
+const owns=(e,r)=>{const h=e.hy||Math.max(26,(e.b[2]-e.b[0])*1.15),y=(r.b[1]+r.b[3])/2;return r.b[0]+r.w+4>e.b[2]-.25*h&&r.b[0]<e.b[2]+(e.gn||12*h)&&Math.abs(y-(e.b[1]+e.b[3])/2)<.9*h},kut=s=>{const m=s.w+4;return [s.b[0]+m,s.b[1]+m,s.b[2]-m,s.b[3]-m]};
 const AJ=(()=>{
 let key="",pk=null,mem=null,ver=0,Q=[],qT=0,iT=0,chT=0,on=null,del=[],lastS=-1e9,lastE=null,seen=new Set();const RW=new Map(); // RW: sayfa -> (eşittir çizgisi -> satır)
 const $j=s=>Q0(s),ad=()=>cur?lab(cur.course||""):"",yol=()=>"data/users/"+U+"/ajan-"+(String(key).replace(/[^\w-]/g,"_")||"ders"),us=q=>q.us||[];
@@ -3405,15 +3423,16 @@ function env(p,y){const v={},f=[],go=(r,st)=>{if(r.def&&(st||!v[r.def.k]))v[r.de
 function cx(p,y){const e=env(p,y);return {v:e.v,s:pk?pk.s:{},f:[...e.f,...(pk?pk.f:[])],my:mem?mem.my:[],mn:key+ver,g:mem&&mem.g||0}}
 const rows=p=>[...(RW.get(p)||new Map()).values()];
 // yeni okunan satırlar; değeri değişen harfi kullanan satırlar yeniden hesaplanır
-function got(p,A,E){let M=RW.get(p);if(!M)RW.set(p,M=new Map());const S=new Set(p.s),ch=new Set(),old=new Map(M);for(const k of M.keys())if(!S.has(k)){const r=M.get(k);if(r.def)ch.add(r.def.k);M.delete(k)}
-  for(const e of E){const k=A[e.e[0]].s;if(!e.box){if(!M.has(k))M.set(k,{b:e.b,box:e.b,s:e.e.map(i=>A[i].s),use:new Set()});continue}const o=old.get(k),r={b:e.b,box:e.box,s:e.e.map(i=>A[i].s),def:e.def,rel:e.rel,use:new Set([...(e.def?e.def.use:[]),...(e.lk?[e.lk]:[]),...(e.rel?e.rel.need:[]),...(e.need||[]),...(e.fo?vsf(e.fo.f):[]),...(e.used||[])]),c:e.c,t:e.t,rd:e.rd,q:e.q,need:e.need,er:e.er,fo:e.fo};M.set(k,r);
+function got(p,A,E){const t0=performance.now();try{got1(p,A,E)}finally{olc("ajan",t0)}}
+function got1(p,A,E){let M=RW.get(p);if(!M)RW.set(p,M=new Map());const S=new Set(p.s),ch=new Set(),old=new Map(M);for(const k of M.keys())if(!S.has(k)){const r=M.get(k);if(r.def)ch.add(r.def.k);M.delete(k)}
+  for(const e of E){const k=A[e.e[0]].s;if(!e.box){if(!M.has(k))M.set(k,{b:e.b,hy:e.hy,box:e.b,s:e.e.map(i=>A[i].s),use:new Set()});continue}const o=old.get(k),r={b:e.b,hy:e.hy,box:e.box,s:e.e.map(i=>A[i].s),def:e.def,rel:e.rel,use:new Set([...(e.def?e.def.use:[]),...(e.lk?[e.lk]:[]),...(e.rel?e.rel.need:[]),...(e.need||[]),...(e.fo?vsf(e.fo.f):[]),...(e.used||[])]),c:e.c,t:e.t,rd:e.rd,q:e.q,need:e.need,er:e.er,fo:e.fo};M.set(k,r);
     const a=o&&o.def,b=r.def;if((a||b)&&!(a&&b&&a.k===b.k&&Math.abs(a.v-b.v)<=1e-9*Math.abs(a.v||1))){if(a)ch.add(a.k);if(b)ch.add(b.k)}
     if(r.er&&!Sel&&performance.now()-lastE<9e4){const id=key+r.er.a+r.er.b;if(!seen.has(id)){seen.add(id);tutmaz(p,r)}}}
   if(ch.size)for(const g of pgs){const L=RW.get(g);if(L)for(const [k,r] of L)if([...r.use].some(x=>ch.has(x))&&!E.some(e=>A[e.e[0]].s===k))mb.set(g,uni(mb.get(g),r.b))}
   if(mb.size){clearTimeout(mT);mT=setTimeout(mathScan,80)}clearTimeout(chT);chT=setTimeout(btn,250)}
 const vsf=f=>[...new Set((f.match(/Δ?[A-Za-zα-ωΑ-Ω](?:_[a-z0-9]+)?/g)||[]))];
 // not açılınca eski satırlar boş anlarda, azar azar okunur; bu sırada sayfaya bir şey yazılmaz
-function tara(p){for(const g of p?[p]:pgs)if(g.ok&&!RW.has(g)&&!Q.some(q=>q.p===g)){RW.set(g,new Map());const L=MX.eqv(g.s.filter(s=>s.k==="p"||s.k==="l").map(s=>s.b)).sort((a,b)=>a[1]-b[1]);let q=null;for(const b of L){if(q&&b[1]-q.B[3]<60&&q.n<4){q.B=uni(q.B,b);q.n++}else{q={p:g,B:[...b],n:1};Q.push(q)}}}if(Q.length&&!qT)qT=setTimeout(sira,900)}
+function tara(p){const t0=performance.now();for(const g of p?[p]:pgs)if(g.ok&&!RW.has(g)&&!Q.some(q=>q.p===g)){RW.set(g,new Map());const L=MX.eqv(g.s.filter(s=>s.k==="p"||s.k==="l").map(kut)).sort((a,b)=>a[1]-b[1]);let q=null;for(const b of L){if(q&&b[1]-q.B[3]<60&&q.n<4){q.B=uni(q.B,b);q.n++}else{q={p:g,B:[...b],n:1};Q.push(q)}}}olc("tara",t0);if(Q.length&&!qT)qT=setTimeout(sira,900)}
 const gec=p=>setTimeout(()=>{if(!cur||!pgs.includes(p))return;if(act||ges||ine||AN||performance.now()-lastPen<900)gec(p);else tara(p)},700);
 async function sira(){qT=0;if(!cur||!Q.length)return;if(act||ges||ine||AN||mb.size||document.hidden||performance.now()-lastPen<900){qT=setTimeout(sira,700);return}const {p,B}=Q.shift(),c=cur;if(pgs.includes(p)&&p.ok){const A=inkS(p,B),v=p.d,E=await mxScan(A,B,[],cx(p,(B[1]+B[3])/2));if(E&&cur===c&&pgs.includes(p)&&p.d===v)got(p,A,E)}if(Q.length&&!qT)qT=setTimeout(sira,140)}
 // ---- öğrenme: yalnız onayladığın yazılar ----
@@ -3426,8 +3445,9 @@ const guv=x=>{mem.g=Math.max(0,Math.min(1,(mem.g||0)+x));sakla()}; // doğru ç�
 // ---- küçük soru çubuğu ----
 function cip(t,B,ms){const e=$j("#naj");clearTimeout(cip.t);on=null;if(!t){e.hidden=true;return}e.replaceChildren();const p=document.createElement("p");p.textContent=t;e.append(p);const d=document.createElement("div");for(const [n,f,m] of B||[]){const b=document.createElement("button");b.type="button";b.textContent=n;if(m)b.className="on";b.addEventListener("click",()=>{const r=f&&f(b,e);if(r!==1)cip()});d.append(b)}e.append(d);e.hidden=false;on=t;if(ms)cip.t=setTimeout(()=>{if(on===t&&!e.contains(document.activeElement))cip()},ms)}
 function yaz(p,e,k,t){ // onaylanan sonucu eşittirin yanına yazar
-  const r=(RW.get(p)||new Map()).get(k);if(!pgs.includes(p)||!p.s.includes(k))return;const old=p.s.filter(s=>s.k==="r"&&r&&owns(r,s)),h=Math.max(12,e.dh*.94),g=MX.glyph(t,e.b[2]+.38*h,e.base,h),N=g.S.map(P=>mk({k:"r",c:4,w:k.w,p:P.flatMap(q=>[q[0],q[1],.5])}));koy(p,old,N)}
-function koy(p,del,add){if(!del.length&&!add.length)return;settle();const D=[];for(let i=p.s.length-1;i>=0;i--)if(del.includes(p.s[i]))D.push([i,p.s.splice(i,1)[0]]);if(D.length)touch(p,D.reduce((b,x)=>uni(b,x[1].b),null));p.s.push(...add);if(add.length)play(p,add);hist.push({p,del:D,add,m:1});redo=[];dirty(p);ur()}
+  const r=(RW.get(p)||new Map()).get(k);if(!pgs.includes(p)||!p.s.includes(k))return;const old=p.s.filter(s=>s.k==="r"&&r&&owns(r,s)),h=Math.max(5,e.dh*.94),g=MX.glyph(t,e.b[2]+.38*h,e.base,h),N=g.S.map(P=>mk({k:"r",c:4,w:Math.min(k.w,h*.13),p:P.flatMap(q=>[q[0],q[1],.5])}));koy(p,old,N)}
+function koy(p,del,add){if(!del.length&&!add.length)return;const t0=performance.now();try{koy1(p,del,add)}finally{olc("sonuç",t0)}}
+function koy1(p,del,add){settle();const D=[];for(let i=p.s.length-1;i>=0;i--)if(del.includes(p.s[i]))D.push([i,p.s.splice(i,1)[0]]);if(D.length)touch(p,D.reduce((b,x)=>uni(b,x[1].b),null));p.s.push(...add);if(add.length)play(p,add);hist.push({p,del:D,add,m:1});redo=[];dirty(p);ur()}
 // emin olamadığı satırı sorar; "Hayır" denince doğrusunu yazdırır
 function sor(p,A,e){const k=A[e.e[0]].s;if(ask.has(k))return;ask.add(k);
   cip("Bunu mu yazdın?  "+e.q,[["Evet",()=>{guv(.12);ogren(e.it||[],A,e.H);yaz(p,e,k,e.qt)},1],["Hayır",()=>{guv(-.3);duzelt(p,A,e,k);return 1}]],12000)}
@@ -3440,8 +3460,8 @@ function formul(p,A,e){const k=A[e.e[0]].s;if(ask.has(k))return;ask.add(k);const
 const mut=()=>!mem||!mem.sus||cur&&LS.g("aj-sus",[]).includes(cur.id);
 function takil(t,neden,p,y){const n=performance.now();if(mut()||n-lastS<24e4||on||!$j("#nap").hidden||Sel||Tx||!cur)return;lastS=n;const L=[["Yardım et",()=>SH.ac({neden,p,y}),1],["Hayır"],["Bu notta sorma",()=>{const a=LS.g("aj-sus",[]);a.push(cur.id);LS.s("aj-sus",a.slice(-200))}]];if(!SH.var()){if(!bilgi().Y.length)return;L[0]=["Hesapladıklarıma bak",()=>SH.ac(),1]}cip(t,L,16000)}
 function tutmaz(p,r){if(mut()||on)return;const t="Bu satır tutmuyor: "+r.er.a+(r.er.t?" = "+r.er.t:"")+", yanında "+r.er.b+" yazıyor.";lastS=performance.now();cip(t,[...(SH.var()?[["İpucu iste",()=>SH.ac({neden:"Bir satırda iki sonuç birbirini tutmuyor: "+r.er.a+" ile "+r.er.b,p,y:r.b[1]}),1]]:[]),["Kapat"]],16000)}
-function edit(op){lastE=performance.now();const n=lastE,s=op.del.map(x=>x[1]).filter(x=>x.k==="p"||x.k==="l");clearTimeout(iT);if(s.length&&!op.m){const y=(Math.min(...s.map(x=>x.b[1]))+Math.max(...s.map(x=>x.b[3])))/2;del=del.filter(d=>n-d.t<1e5);del.push({t:n,y,p:op.p});const q=del.filter(d=>d.p===op.p&&Math.abs(d.y-y)<80);if(q.length>=4&&n-q[0].t>8e3){del=[];setTimeout(()=>{if(cur&&!act)takil("Burada takıldın mı?","Aynı satırı birkaç kez silip yeniden yazdı",op.p,y)},1600)}}
-  const a=op.add.find(x=>x.k==="p"||x.k==="l");if(a){const y=(a.b[1]+a.b[3])/2,p=op.p;iT=setTimeout(()=>{if(!cur||act||document.hidden||!pgs.includes(p))return;const r=rows(p).filter(r=>Math.abs((r.b[1]+r.b[3])/2-y)<90&&r.c&&!r.t)[0];if(r)takil("Burada takıldın mı?",r.need?"Şu değerleri yazmadan durdu: "+r.need.join(", "):"Bir işlemi yarım bırakıp durdu",p,y)},8e4)}}
+function edit(op){lastE=performance.now();const n=lastE,s=op.del.map(x=>x[1]).filter(x=>x.k==="p"||x.k==="l");clearTimeout(iT);if(s.length&&!op.m){const y=(Math.min(...s.map(x=>x.b[1]))+Math.max(...s.map(x=>x.b[3])))/2;del=del.filter(d=>n-d.t<1e5);del.push({t:n,y,p:op.p});const yk=Math.max(16,Math.min(80,1.6*Math.max(...s.map(x=>x.b[3]-x.b[1]-2*x.w-8)))),q=del.filter(d=>d.p===op.p&&Math.abs(d.y-y)<yk);if(q.length>=4&&n-q[0].t>8e3){del=[];setTimeout(()=>{if(cur&&!act)takil("Burada takıldın mı?","Aynı satırı birkaç kez silip yeniden yazdı",op.p,y)},1600)}}
+  const a=op.add.find(x=>x.k==="p"||x.k==="l");if(a){const y=(a.b[1]+a.b[3])/2,p=op.p;iT=setTimeout(()=>{if(!cur||act||document.hidden||!pgs.includes(p))return;const r=rows(p).filter(r=>Math.abs((r.b[1]+r.b[3])/2-y)<1.6*(r.hy||56)&&r.c&&!r.t)[0];if(r)takil("Burada takıldın mı?",r.need?"Şu değerleri yazmadan durdu: "+r.need.join(", "):"Bir işlemi yarım bırakıp durdu",p,y)},8e4)}}
 // ---- düğme ve bulunanlar ----
 function btn(){const b=$j("#naa");if(!b||!cur)return;b.style.setProperty("--ac",col(cur.course));const n=Object.keys(env().v).length;b.classList.toggle("var",n>0);b.setAttribute("aria-label",ad()+" ajanı"+(n?", "+n+" değer biliyor":""))}
 function bilgi(){const e=env();MX.setCX(cx());const V=Object.values(e.v).map(q=>({k:q.k,g:(pk.s[q.k]||{}).g||q.k,n:(pk.s[q.k]||{}).n||"",t:MX.fq(q,pk.s[q.k]&&pk.s[q.k].u,new Set(us(q)))})).filter(x=>x.t);const Y=[],g=new Set(Object.keys(e.v));for(const f of [...e.f,...pk.f]){const vs=vsf(f.f.replace(/sin|cos|tan|log|ln|exp|π/g," ")),nz=vs.filter(v=>!e.v[v]&&!(pk.s[v]&&pk.s[v].c!==undefined));if(nz.length!==1||g.has(nz[0])||vs.filter(v=>e.v[v]).length<1)continue;const r=MX.frm(nz[0],f.f);if(r){g.add(nz[0]);Y.push({k:r.k,g:(pk.s[r.k]||{}).g||r.k,n:f.n,f:f.f.replace(/\*/g,"·"),t:r.t})}if(Y.length>7)break}return {V,Y}}
@@ -3451,12 +3471,12 @@ function mathLater(op){AJ.edit(op);const a=[...op.add,...op.del.map(x=>x[1])];ma
 async function mathScan(){
   if(!cur||!mb.size)return;if(act||ges||ine||AN){clearTimeout(mT);mT=setTimeout(mathScan,300);return}const t0=performance.now();
   const [p,B]=mb.entries().next().value;mb.delete(p);if(mb.size)mT=setTimeout(mathScan,60);if(!pgs.includes(p)||!p.ok)return;
-  CT.m++;const Z=inkB(p,B),R0=p.s.some(s=>s.k==="r"),ver=p.d,yok=!R0&&!AJ.rows(p).length&&!MX.eqv(Z.map(s=>s.b)).length;if(yok){olc("hesap",t0);return}const A=Z.map(inkP);olc("hesap",t0);
-  const E=await mxScan(A,B,A.map((x,i)=>no.has(x.s)?i:-1).filter(i=>i>=0),AJ.cx(p,(B[1]+B[3])/2));if(!E||!cur||!pgs.includes(p))return;
+  CT.m++;const Z=inkB(p,B),R0=p.s.some(s=>s.k==="r"),ver=p.d,yok=!R0&&!AJ.rows(p).length&&!MX.eqv(Z.map(kut)).length;if(yok){olc("hesap",t0);return}const A=Z.map(inkP);olc("hesap",t0);
+  const t1=performance.now(),E1=mxScan(A,B,A.map((x,i)=>no.has(x.s)?i:-1).filter(i=>i>=0),AJ.cx(p,(B[1]+B[3])/2));olc("işçi",t1);const E=await E1;if(!E||!cur||!pgs.includes(p))return;
   if(act||p.d!==ver){mb.set(p,uni(mb.get(p),B));clearTimeout(mT);mT=setTimeout(mathScan,350);return}
   const R=p.s.filter(s=>s.k==="r"),taken=new Set(),del=[],add=[];let msg="",qs=null,fo=null,ok=null;
   if(CAL){for(const e of E){const old=R.filter(r=>!taken.has(r)&&owns(e,r));old.forEach(r=>taken.add(r));if(!e.c)continue;let N=[];const eq=A[e.e[0]].s;if(!e.t&&!old.length){if(e.q)qs=e;else if(e.fo)fo=e}
-    if(e.t){const h=Math.max(12,e.dh*.94),g=MX.glyph(e.t,e.b[2]+.38*h,e.base,h);if(g.x<W-4)N=g.S.map(P=>mk({k:"r",c:4,w:eq.w,p:P.flatMap(q=>[q[0],q[1],.5])}));msg=e.m;ok=e}
+    if(e.t){const h=Math.max(5,e.dh*.94),g=MX.glyph(e.t,e.b[2]+.38*h,e.base,h);if(g.x<W-4)N=g.S.map(P=>mk({k:"r",c:4,w:Math.min(eq.w,h*.13),p:P.flatMap(q=>[q[0],q[1],.5])}));msg=e.m;ok=e}
     if(enc(old)===enc(N))continue;if(!e.t&&old.length&&(e.q||e.fo))continue;del.push(...old);add.push(...N)}
   for(const r of R)if(!taken.has(r)&&r.b[1]<B[3]+60&&r.b[3]>B[1]-60)del.push(r)} // eşittir silindiyse sonucu da kalkar
   AJ.got(p,A,E);if(CAL&&!del.length&&!add.length){if(qs)AJ.sor(p,A,qs);else if(fo)AJ.formul(p,A,fo)}
@@ -3498,7 +3518,8 @@ const dug=(t,f,c)=>{const b=document.createElement("button");b.type="button";b.t
 // cevabı ya da değeri sayfaya yazı olarak ekler: görünen yerde, yazıların altına
 function notaEkle(t){const p=pgs[pi];if(!p||!p.ok){toast("Sayfa henüz açılmadı");return}t=String(t).trim().slice(0,1500);const x=60,w=W-120,top=Math.max(0,(-V.y)/V.z-p.y),bot=Math.min(p.h,(CH-V.y)/V.z-p.y),sz=17,q=txL(t,sz,w);let y=top+90;for(const s of [...p.s].sort((a,b)=>a.b[1]-b.b[1]))if(s.b[2]>x&&s.b[0]<x+q.w&&s.b[1]<y+q.h+12&&s.b[3]>y-12)y=s.b[3]+22;if(y+q.h>p.h-8){y=Math.max(8,p.h-q.h-12);if(p.s.some(s=>s.b[1]<y+q.h&&s.b[3]>y&&s.b[0]<x+q.w)){toast("Bu sayfada boş yer kalmadı. Yeni sayfaya geçip yeniden dene.");return}}
   const s=mk({k:"x",c:0,w:sz,txt:t,p:[x,y,.5,x+Math.ceil(q.w)+2,y+q.h,.5]});settle();p.s.push(s);touch(p,s.b);done({p,del:[],add:[s]});if(y>bot-40||y<top)toast("Nota eklendi, sayfanın aşağısında");else toast("Nota eklendi")}
-function ciz(){const e=$s("#nap");if(e.hidden||!cur)return;$s("#nah").textContent=(AJ.ad()||"Ders")+" ajanı";e.style.setProperty("--ac",col(cur.course));const b=AJ.bilgi(),B=$s("#nab"),k=document.createDocumentFragment(),my=(AJ.mem||{my:[]}).my;
+function ciz(){if($s("#nap").hidden||!cur)return;const t0=performance.now();try{ciz1()}finally{olc("panel",t0)}}
+function ciz1(){const e=$s("#nap");$s("#nah").textContent=(AJ.ad()||"Ders")+" ajanı";e.style.setProperty("--ac",col(cur.course));const b=AJ.bilgi(),B=$s("#nab"),k=document.createDocumentFragment(),my=(AJ.mem||{my:[]}).my;
   const bol=(t,L,f)=>{if(!L.length)return;const d=el("section","ajs");d.append(el("h4","",t));for(const x of L)d.append(f(x));k.append(d)};
   bol("Notunda bulduklarım",b.V,x=>{const r=el("div","ajr"),v=el("b","num",x.g.replace("_","")+" = "+x.t);r.append(v,el("span","",x.n));return r});
   bol("Hesaplayabildiklerim",b.Y,x=>{const r=el("div","ajr"),v=el("b","num",x.g.replace("_","")+" = "+x.t);r.append(v,el("span","",x.n+": "+x.f),dug("Ekle",()=>notaEkle(x.g.replace("_","")+" = "+x.f.split("=")[1]+" = "+x.t),"ek"));return r});
@@ -3730,11 +3751,11 @@ function sharp(){clearTimeout(shT);shT=setTimeout(async()=>{if(!cur||act||ges||i
   try{const c=await PDF.render(p.pdf.id,p.pdf.n,Math.min(w,7000),r);if(cur&&pgs.includes(p)){p.hi={c,r,w};touch(p,r)}}catch(x){}}},260)}
 
 function show(note,fresh){
-  cur=note;cur.pages=Array.isArray(cur.pages)&&cur.pages.length?cur.pages.map(String):[nid()];cur.pdf=Array.isArray(cur.pdf)?cur.pdf:[];PDF.reg(cur.pdf);cur.pm=cur.pm&&typeof cur.pm==="object"?{...cur.pm}:{};pgs=cur.pages.map(id=>mkP(id,fresh));pi=0;hist=[];redo=[];act=null;ges=null;tp.clear();mb.clear();layout();stat("");say("");
+  const tAc=performance.now();cur=note;cur.pages=Array.isArray(cur.pages)&&cur.pages.length?cur.pages.map(String):[nid()];cur.pdf=Array.isArray(cur.pdf)?cur.pdf:[];PDF.reg(cur.pdf);cur.pm=cur.pm&&typeof cur.pm==="object"?{...cur.pm}:{};pgs=cur.pages.map(id=>mkP(id,fresh));pi=0;hist=[];redo=[];act=null;ges=null;tp.clear();mb.clear();layout();stat("");say("");
   scr=scrollY;Q("#nte").hidden=false;document.documentElement.classList.add("noting");
   const o=act0().map(x=>[x.k,x.n]);if(cur.course&&!o.some(x=>x[0]===cur.course))o.unshift([cur.course,lab(cur.course)]);
   Q("#ntc").innerHTML=o.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join("");Q("#ntc").value=cur.course||"";Q("#ntt").value=cur.title||"";cur.im=Array.isArray(cur.im)?cur.im:[];menuUI();menu(false);pop(null);tools();tabs();
-  size(true);tools();label();tickN();lastD=performance.now(),shell(true);fpS();AJ.open()}
+  size(true);tools();label();tickN();lastD=performance.now(),shell(true);fpS();const t9=performance.now();AJ.open();olc("ajanAç",t9);olc("aç",tAc)}
 const act0=()=>C.filter(x=>!x.h);
 const shell=on=>{try{window.ctTab&&window.ctTab.editor&&window.ctTab.editor(on)}catch(e){}};
 function fresh(title,x){const c=T?T.course:(flt||sel||(act0()[0]||{}).k||""),d=new Date(),tn=T&&T.tp?tname(c,T.tp):"";return {id:nid(),title:title||(tn||lab(c))+" · "+d.getDate()+" "+AY[d.getMonth()],course:c,at:Date.now(),pages:[nid()],bg:LS.g("bg","kk"),th:"",nw:1,...x}}
@@ -3959,7 +3980,7 @@ function init(){
   document.addEventListener("visibilitychange",()=>{kwT=performance.now();if(document.hidden&&cur){diagSend();if(act)finish(true);pgs.forEach(p=>save(p));if(cur.m||cur.tp)metaW(cur,1)}});addEventListener("pagehide",()=>{for(const p of pgs)if(p.saved!==p.d)LS.s("b-"+p.id,{s:enc(p.s),at:Date.now()})});
   addEventListener("online",()=>pgs.forEach(p=>save(p)))}
 // ---- yeni sürüm: açık kalan sayfa eskimişse haber verir, tablet uygulamasında kendisi yeniler ----
-const BLD=29977978,VER="2.15.0";let vN=0;
+const BLD=29978575,VER="2.15.1";let vN=0;
 function verR(auto){const t=window.ctTab;if(cur)close();if(t&&t.reload){LS.s("vrt",vN);t.reload();return}if(auto)return;if(t)toast("Geri hareketini yap, açılan menüden Sayfayı yenile'ye bas");else{location.reload();setTimeout(()=>toast("Değişmediyse sayfayı tarayıcıdan yenile"),1500)}}
 function ver(){
   if(window.ctLocal||!db)return;const b=document.createElement("button");b.type="button";b.id="nvr";b.hidden=true;b.innerHTML="<span>Yeni sürüm hazır</span><b>Yenile</b>";document.body.appendChild(b);b.addEventListener("click",()=>verR());

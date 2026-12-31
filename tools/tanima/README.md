@@ -24,4 +24,4 @@ Gerekenler: Python, `numpy`, `torch` (işlemci sürümü yeter), `gcc`, Node. Ar
 
 ## Sınavlar
 
-`sinav.py`, `sinavtrig.py` ve `sinavdrs.py`, eğitimde kullanılmayan yazılardan sınav satırları kurar. `node sinav.js <sayfa.html> <sınav.json> [ayrıntı]` ve `node sinavdrs.js <sayfa.html> [ayrıntı] <sınav.json>` sayfanın kendi okuyucusunu bunlarla dener.
+`sinav.py`, `sinavtrig.py` ve `sinavdrs.py`, eğitimde kullanılmayan yazılardan sınav satırları kurar. `node sinav.js <sayfa.html> <sınav.json> [ayrıntı]` ve `node sinavdrs.js <sayfa.html> [ayrıntı] <sınav.json>` sayfanın kendi okuyucusunu bunlarla dener. `node sinavcok.js <sayfa.html> <sınav.json> <sayfa sayısı>` aynı satırları alt alta, yakın aralıkla ve farklı boylarda dizer.

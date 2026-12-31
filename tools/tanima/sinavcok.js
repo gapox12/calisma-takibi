@@ -1,0 +1,15 @@
+// Çok satırlı sayfa sınavı: node sinavcok.js <html> <sınav.json> <sayfa sayısı> [ayrıntı] [tohum] [en küçük boy] [en büyük boy]
+// Satırlar alt alta, yakın aralıkla ve farklı boylarda dizilir; her satırın "=" işareti ayrı denenir
+const fs=require("fs"),[,,html,js,NS,ayr,toh,k0,k1]=process.argv,src=fs.readFileSync(html,"utf8"),a=src.indexOf("function MXF(){"),b=src.indexOf("const MX=MXF();",a);
+const MX=new Function(src.slice(a,b)+";return MXF()")(),E=JSON.parse(fs.readFileSync(js));let z=(+toh||7)*48271%2147483647;const rnd=()=>(z=z*48271%2147483647)/2147483647,ar=(a,b)=>a+(b-a)*rnd();
+const box=P=>P.reduce((q,p)=>[Math.min(q[0],p[0]),Math.min(q[1],p[1]),Math.max(q[2],p[0]),Math.max(q[3],p[1])],[1e9,1e9,-1e9,-1e9]),uni=L=>[Math.min(...L.map(b=>b[0])),Math.min(...L.map(b=>b[1])),Math.max(...L.map(b=>b[2])),Math.max(...L.map(b=>b[3]))];
+const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1],boy=A=>{const h=A.map(P=>{const b=box(P);return [b[3]-b[1],b[2]-b[0]]}).filter(q=>q[0]>.5*q[1]).map(q=>q[0]).sort((a,b)=>b-a);return med(h.slice(0,Math.max(1,Math.ceil(h.length*.7))))||60};
+const YC=(A,B)=>{const f=A.filter(s=>s.b[3]-s.b[1]<.4*(s.b[2]-s.b[0])&&A.some(q=>q!==s&&q.b[3]<s.b[3]&&q.b[0]<s.b[2]&&q.b[2]>s.b[0])&&A.some(q=>q!==s&&q.b[1]>s.b[1]&&q.b[0]<s.b[2]&&q.b[2]>s.b[0])).sort((a,b)=>(b.b[2]-b.b[0])-(a.b[2]-a.b[0]))[0];if(f)return (f.b[1]+f.b[3])/2;const h=A.filter(s=>s.b[3]-s.b[1]>.5*(s.b[2]-s.b[0])).map(s=>(s.b[1]+s.b[3])/2).sort((a,b)=>a-b);return h[h.length>>1]??(B[1]+B[3])/2};
+let ok=0,wr=0,no=0,as=0,n=0,T=[],W=[],N=[];
+for(let q=0;q<+NS;q++){const S=Math.exp(ar(Math.log(+k0||9),Math.log(+k1||55))),A=[],L=[];let y=60;for(let i=0;i<5;i++){const e=E[Math.floor(rnd()*E.length)],jt=process.env.JIT?Math.exp(ar(-.5,.5)):ar(.87,1.15),k=S*jt/boy(e.s),h=S*jt,x=120+ar(-1,1)*h,b0=uni(e.s.map(box)),dy=y-b0[1]*k,M=e.s.map(P=>P.map(p=>[x+(p[0]-b0[0])*k,dy+p[1]*k])),B=uni(M.map(box)),w=ar(.45,.8)*h,g=w*ar(.35,.5)/2,xe=B[2]+ar(.3,.7)*h;
+    const yy=e.y?dy+e.y*k:YC(M.map(P=>({P,b:box(P)})),B)+ar(-.12,.12)*h;for(const P of M)A.push({P,b:box(P)});for(const d of[-g,g]){const P=[[xe,yy+d],[xe+w/3,yy+d-.02*h],[xe+2*w/3,yy+d+.02*h],[xe+w,yy+d+ar(-.04,.04)*h]];A.push({P,b:box(P)})}
+    L.push({e,i:A.length-1,B:[B[0],B[1],xe+w,B[3]]});y=B[3]+ar(.45,1.3)*h}
+  for(const l of L){const t0=performance.now(),r=MX.scan(A,l.B,[]);T.push(performance.now()-t0);n++;const o=r.find(z=>z.e.includes(l.i))||{},e=l.e,v=o.t?+o.t.replace("°","").replace(",","."):null;
+    if(v===null){no++;if(o.q)as++;N.push(e.l+(o.q?" ? "+o.q:"")+" ["+q+"."+L.indexOf(l)+"]")}else if(Math.abs(v-e.v)<=6e-5+Math.abs(e.v)*1e-9)ok++;else{wr++;W.push(e.l+" -> "+o.m+" ["+q+"."+L.indexOf(l)+"]")}}}
+T.sort((a,b)=>a-b);const p=x=>(100*x/n).toFixed(1)+"%";console.log(html.split("/").pop(),js,`çok satırlı n=${n} doğru ${ok} (${p(ok)}) yanlış ${wr} (${p(wr)}) yazmadı ${no} (${p(no)}, ${as} sordu) süre orta ${T[n>>1].toFixed(0)}ms p95 ${T[n*.95|0].toFixed(0)}ms`);
+if(+ayr){console.log("YANLIŞ",W.slice(0,+ayr).join(" | "));console.log("YAZMADI",N.slice(0,+ayr).join(" | "))}
