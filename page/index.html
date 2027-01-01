@@ -4098,7 +4098,7 @@ const gKm=k=>("t"+k).replace(/[^\w-]/g,"").slice(0,48);
 async function gE(x){ // tek bir testi kaydeder; not zaten varsa dokunmaz
   const v=x.v,pf=(/[A-Za-z0-9_-]{16,64}$/.exec(String(v.pdf||"").trim())||[""])[0];if(pf&&await gPd(x,pf)){await gR().doc(x.id).delete();return}
   const mt=/\\[a-zA-Z(\[]|\$/.test(JSON.stringify(v.sorular||"")+(v.giris||""))&&await MZ.yuk(),gT=(t,n)=>{if(mt&&t!==undefined&&t!==null){const m=MZ.nor(String(t).replace(/[\u0000-\u0008\u2063\r]/g,"").slice(0,n));if(MZ.var1(m))return m}return gT0(t,n)},Z=(Array.isArray(v.sorular)?v.sorular:[]).slice(0,300).map(q=>{if(typeof q==="string")q={soru:q};q=q&&typeof q==="object"?q:{};const a=(Array.isArray(q.siklar)?q.siklar:[]).slice(0,8).map((t,i)=>{return "ABCDEFGH"[i]+") "+gT(t,400).replace(/^[A-Ha-h][).]\s*/,"")}),b=+q.bosluk;return {s:gT(q.soru,3000).replace(/^\d{1,3}[.)]\s+/,""),a,i:gT(q.ipucu,1200),c:gT(q.cevap,2500),b:b>=0&&b<=3?Math.round(b):a.length?1:2}}).filter(q=>q.s);
-  if(!Z.length){await gR().doc(x.id).set({...v,hata:"sorular listesi boş ya da okunamadı"});toast("Sohbetten gelen test okunamadı");return}
+  if(!Z.length){await gR().doc(x.id).set({...v,hata:v.pdf?"pdf açılamadı":"sorular listesi boş ya da okunamadı"});toast("Sohbetten gelen test okunamadı");return}
   const id=gKm(x.id),t0=Date.now(),e=await refN().doc(id).get();if(e.metadata&&e.metadata.fromCache&&!e.exists)throw 0;
   if(!e.exists){const k=gD(v.ders),t=gT0(v.baslik,80)||"Test",bg=LS.g("bg","kk"),P=await gY({t,n:k==="diger"?gT(v.ders,40)||"Diğer":lab(k),g:gT(v.giris,1500)},Z),ps=x.ps||(x.ps=P.map(()=>nid())); // iki cihaz aynı anda çevirirse sayfalar karışmaz
     for(let i=0;i<P.length;i++){if(Date.now()-t0>20000)throw 0;await refP().doc(ps[i]).set({note:id,s:enc(P[i]),n:P[i].length,upd:Date.now(),by:SID})}
@@ -4109,7 +4109,7 @@ async function gGo(){if(gB)return;gB=true;
   while(gQ.length){if(act||ges||ine||cur&&performance.now()-lastPen<1200){await new Promise(r=>setTimeout(r,500));continue}const x=gQ[0];try{await gE(x);gQ.shift()}catch(e){gQ.push(gQ.shift());gB=false;setTimeout(gGo,12000);return}}gB=false;gHb()}
 // Haber: yazarken araya girmez, açık bir "Geri al" bildiriminin üstüne yazmaz
 function gHb(){if(!gN)return;if(act||ges||ine||document.hidden||cur&&performance.now()-lastPen<4000||!$("#toast").hidden){setTimeout(gHb,1500);return}const n=gN,a=gA;gN=0;if(n>1)toast(n+" yeni test notlarına eklendi");else toast("Yeni test notlarında: "+a.title,()=>{if(cur)close();if(location.hash!=="#notlar")location.hash="#notlar";openN((L||[]).find(x=>x.id===a.id)||a)},"Aç")}
-function gel(){if(gO||!db||!U||window.ctLocal)return;gO=true;gR().onSnapshot(s=>{if(s.metadata.fromCache)return;for(const d of s.docs){const v=d.data();if(v&&!v.hata&&!gQ.some(x=>x.id===d.id))gQ.push({id:d.id,v})}if(gQ.length)gGo()},()=>{gO=false})}
+function gel(){if(gO||!db||!U||window.ctLocal)return;gO=true;gR().onSnapshot(s=>{if(s.metadata.fromCache)return;for(const d of s.docs){const v=d.data();if(v&&(!v.hata||v.pdf&&v.hata!=="pdf açılamadı")&&!gQ.some(x=>x.id===d.id))gQ.push({id:d.id,v})}if(gQ.length)gGo()},()=>{gO=false})}
 
 // ---- liste ----
 function list(){
@@ -4155,7 +4155,7 @@ function init(){
   document.addEventListener("visibilitychange",()=>{kwT=performance.now();if(document.hidden&&cur){diagSend();if(act)finish(true);pgs.forEach(p=>save(p));if(cur.m||cur.tp)metaW(cur,1)}});addEventListener("pagehide",()=>{for(const p of pgs)if(p.saved!==p.d)LS.s("b-"+p.id,{s:enc(p.s),at:Date.now()})});
   addEventListener("online",()=>pgs.forEach(p=>save(p)))}
 // ---- yeni sürüm: açık kalan sayfa eskimişse haber verir, tablet uygulamasında kendisi yeniler ----
-const BLD=29980041,VER="2.19.0";let vN=0;
+const BLD=29980044,VER="2.19.0";let vN=0;
 function verR(auto){const t=window.ctTab;if(cur)close();if(t&&t.reload){LS.s("vrt",vN);t.reload();return}if(auto)return;if(t)toast("Geri hareketini yap, açılan menüden Sayfayı yenile'ye bas");else{location.reload();setTimeout(()=>toast("Değişmediyse sayfayı tarayıcıdan yenile"),1500)}}
 function ver(){
   if(window.ctLocal||!db)return;const b=document.createElement("button");b.type="button";b.id="nvr";b.hidden=true;b.innerHTML="<span>Yeni sürüm hazır</span><b>Yenile</b>";document.body.appendChild(b);b.addEventListener("click",()=>verR());
