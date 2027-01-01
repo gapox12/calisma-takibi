@@ -1,6 +1,6 @@
 {
-  "version": "2.19.0",
-  "bundle": "update/bundle-2.19.0.json",
-  "sha256": "4bd305c4f2ff62c07f9186ebba975077bca842a8905904102b57c164fa7eace7",
-  "notes": "Ajanlar formülleri kitaptaki gibi yazıyor; sohbetten gelen testler PDF not oluyor"
+  "version": "2.20.0",
+  "bundle": "update/bundle-2.20.0.json",
+  "sha256": "0e665161df895a302593cc94b1e240b7521a6fa0cc4e2437fc7a4829a96d9c3d",
+  "notes": "Kopan bağlantı kendini onarıyor; notlar ve PDF'ler kaldığın sayfadan açılıyor"
 }
