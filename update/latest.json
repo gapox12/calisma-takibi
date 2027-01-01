@@ -1,6 +1,6 @@
 {
-  "version": "2.20.1",
-  "bundle": "update/bundle-2.20.1.json",
-  "sha256": "b83cb1ee1de9cb488001eca6cb247a8e630665208022c0a73ba1838b590ca406",
-  "notes": "Sohbette hazırlanan test, programa dönünce beklemeden gelir. Yarıda donan PDF kendiliğinden yeniden açılır."
+  "version": "2.20.2",
+  "bundle": "update/bundle-2.20.2.json",
+  "sha256": "6b7633d5c800c2111194ce4b8c78d1263a6d04ebfe8faa0b1fed327db81375f9",
+  "notes": "Moladayken kaç dakikadır molada olduğun ana ekranda ve notlarda yazar."
 }
