@@ -1,6 +1,6 @@
 {
-  "version": "2.20.0",
-  "bundle": "update/bundle-2.20.0.json",
-  "sha256": "0e665161df895a302593cc94b1e240b7521a6fa0cc4e2437fc7a4829a96d9c3d",
-  "notes": "Kopan bağlantı kendini onarıyor; notlar ve PDF'ler kaldığın sayfadan açılıyor"
+  "version": "2.20.1",
+  "bundle": "update/bundle-2.20.1.json",
+  "sha256": "b83cb1ee1de9cb488001eca6cb247a8e630665208022c0a73ba1838b590ca406",
+  "notes": "Sohbette hazırlanan test, programa dönünce beklemeden gelir. Yarıda donan PDF kendiliğinden yeniden açılır."
 }
