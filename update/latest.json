@@ -1,6 +1,6 @@
 {
-  "version": "2.17.0",
-  "bundle": "update/bundle-2.17.0.json",
-  "sha256": "938266d56258d7f3b23890a94947bc6b6678f130bd381b6b51da8263c2391d93",
-  "notes": "Sayfa numarasına dokununca istediğin sayfaya gidilir. Favori renkler araç çubuğuna eklenir."
+  "version": "2.18.0",
+  "bundle": "update/bundle-2.18.0.json",
+  "sha256": "141d23bb5f697393fe02f58f1296b954dbc2a778c056a917f6ceb5f73ea06ee0",
+  "notes": "Sohbette hazırlanan testler anında nota dönüşür (Claude sürümü). Sorular silgiyle silinmez, altlarında çözüm boşluğu olur."
 }
