@@ -1,6 +1,6 @@
 {
-  "version": "2.18.0",
-  "bundle": "update/bundle-2.18.0.json",
-  "sha256": "141d23bb5f697393fe02f58f1296b954dbc2a778c056a917f6ceb5f73ea06ee0",
-  "notes": "Sohbette hazırlanan testler anında nota dönüşür (Claude sürümü). Sorular silgiyle silinmez, altlarında çözüm boşluğu olur."
+  "version": "2.19.0",
+  "bundle": "update/bundle-2.19.0.json",
+  "sha256": "6a2ed8686318c62efa9fc36c2c2ee74af70af3694349565611b7ef9969dce891",
+  "notes": "Ajanlar formülleri kitaptaki gibi yazıyor; sohbetten gelen testler PDF not oluyor"
 }
